@@ -6,10 +6,12 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.1';
+  const APP_VERSION = '1.0.2';
   const KEY_BORRADOR = 'asaLiderazgo.borrador.v1';
   const KEY_COLA = 'asaLiderazgo.colaEnvio.v1';
   const KEY_LIDER = 'asaLiderazgo.ultimoLider';
+  // Lista de registros cerrados en este equipo, para vincularlos desde «ASA Acciones sub estándar».
+  const KEY_HISTORIAL = 'asaLiderazgo.historial.v1';
 
   const DECL_VERSION = '8.1 · propuesta brief v2.0 (26-11-2026)';
   const DECL_TEXTO = [
@@ -654,8 +656,20 @@
     let enviado = false, motivo = '';
     try { await enviar(reg); enviado = true; } catch (e) { motivo = e.message; }
     if (!enviado) { const c = leerCola(); c.push(reg); escribirCola(c); }
+    guardarEnHistorial(reg);
     localStorage.removeItem(KEY_BORRADOR);
     pantallaFinal(reg, enviado, motivo);
+  }
+
+  function guardarEnHistorial(reg) {
+    let h = [];
+    try { h = JSON.parse(localStorage.getItem(KEY_HISTORIAL) || '[]'); } catch (e) { h = []; }
+    h.unshift({
+      id: reg.id, lider: reg.lider, fecha: reg.fecha, area: reg.area, area_otra: reg.area_otra,
+      area_nombre: reg.area_nombre, hora_apertura: reg.hora_apertura, hora_cierre: reg.hora_cierre,
+      pendientes: reg.resumen.pendientes
+    });
+    localStorage.setItem(KEY_HISTORIAL, JSON.stringify(h.slice(0, 40)));
   }
 
   function descargar(reg) {
