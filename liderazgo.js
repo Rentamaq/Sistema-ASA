@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.2';
+  const APP_VERSION = '1.0.3';
   const KEY_BORRADOR = 'asaLiderazgo.borrador.v1';
   const KEY_COLA = 'asaLiderazgo.colaEnvio.v1';
   const KEY_LIDER = 'asaLiderazgo.ultimoLider';
@@ -775,7 +775,9 @@
 
     let borrador = null;
     try { borrador = JSON.parse(localStorage.getItem(KEY_BORRADOR) || 'null'); } catch (e) { borrador = null; }
-    if (borrador && borrador.id && !borrador.hora_cierre) { ofrecerBorrador(borrador); return; }
+    // Solo se ofrece continuar si el borrador tiene avance real (no al solo abrir y salir).
+    const conAvance = borrador && borrador.id && !borrador.hora_cierre && ((borrador.paso || 0) > 0 || borrador.area);
+    if (conAvance) { ofrecerBorrador(borrador); return; }
     S = nuevoRegistro();
     paso = 0;
     guardarBorrador();

@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.1.1';
   const MODULO = 'ASA Acciones sub estándar';
   const KEY_BORRADOR = 'asaAcciones.borrador.v1';
   const KEY_COLA = 'asaAcciones.colaEnvio.v1';
@@ -657,7 +657,10 @@
     reintentarCola(false);
 
     const borrador = leerJSON(KEY_BORRADOR, null);
-    if (borrador && borrador.id && !borrador.hora_cierre) { ofrecerBorrador(borrador); return; }
+    // Solo se ofrece continuar si el borrador tiene avance real (no al solo abrir y salir).
+    const conAvance = borrador && borrador.id && !borrador.hora_cierre &&
+      ((borrador.paso || 0) > 0 || borrador.area || (borrador.vinculo && borrador.vinculo.tipo));
+    if (conAvance) { ofrecerBorrador(borrador); return; }
     S = nuevoRegistro();
     paso = 0;
     guardarBorrador();
