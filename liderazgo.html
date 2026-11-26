@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASA Liderazgo · Renta Maq</title>
+<link rel="stylesheet" href="liderazgo.css">
+</head>
+<body>
+
+<header class="barra">
+  <div class="barra-int">
+    <a href="index.html" class="logo" title="Volver al inicio"><img src="logo-rentamaq.png" alt="Renta Maq"></a>
+    <div class="barra-titulo">
+      <span class="modulo-nombre">ASA Liderazgo</span>
+      <span class="registro-id" id="registroId"></span>
+    </div>
+  </div>
+  <div class="progreso" aria-hidden="true"><div class="progreso-barra" id="progresoBarra"></div></div>
+</header>
+
+<div class="aviso-cola" id="avisoCola" hidden></div>
+
+<main class="contenedor">
+  <div class="paso-cab" id="pasoCab"></div>
+  <div id="contenido" aria-live="polite"><p class="cargando">Cargando catálogos…</p></div>
+</main>
+
+<nav class="navegacion" id="navegacion" hidden>
+  <div class="navegacion-int">
+    <div class="error-paso" id="errorPaso" role="alert" hidden></div>
+    <div class="botones">
+      <button type="button" class="btn btn-sec" id="btnAtras">Atrás</button>
+      <button type="button" class="btn btn-pri" id="btnSiguiente">Siguiente</button>
+    </div>
+  </div>
+</nav>
+
+<script src="config.js"></script>
+<script src="liderazgo.js"></script>
+</body>
+</html>
