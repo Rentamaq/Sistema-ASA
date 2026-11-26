@@ -492,20 +492,18 @@
     o[partes[partes.length - 1]] = valor;
   }
 
-  function onInput(ev) {
-    const t = ev.target;
+  function onInput(evt) {
+    const t = evt.target;
     if (t.dataset.k) { setRuta(S, t.dataset.k, t.value); }
-    else if (t.dataset.ev && t.type !== 'checkbox') { const e = ev_(t.dataset.ev); e[t.dataset.campo] = t.value; e.modificado = ahora(); }
+    else if (t.dataset.ev && t.type !== 'checkbox') { const e = ev(t.dataset.ev); e[t.dataset.campo] = t.value; e.modificado = ahora(); }
     else if (t.dataset.cant) { S[t.dataset.cant][t.dataset.nombre] = t.value; }
     else if (t.dataset.terreno) { const it = S.peligros_terreno.find((x) => x.id === t.dataset.terreno); if (it) it[t.dataset.campo] = t.value; }
     else return;
     guardarBorrador();
     if (mostrarErrores) actualizarError();
   }
-  function ev_(id) { return ev(id); }
-
-  function onChange(ev) {
-    const t = ev.target;
+  function onChange(evt) {
+    const t = evt.target;
     if (t.dataset.multi) {
       const obj = S[t.dataset.multi];
       if (t.checked) obj[t.dataset.nombre] = ''; else delete obj[t.dataset.nombre];
@@ -532,8 +530,8 @@
 
   function pintarConservandoScroll() { const y = window.scrollY; pintar(false); window.scrollTo(0, y); }
 
-  function onClick(ev) {
-    const b = ev.target.closest('button');
+  function onClick(evt) {
+    const b = evt.target.closest('button');
     if (!b) return;
     if (b.dataset.area) {
       if (S.area && S.area !== b.dataset.area && Object.keys(S.evaluaciones).length) {
