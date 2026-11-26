@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liderazgo ASA · Renta Maq</title>
+<style>
+  :root {
+    --naranjo: #E88305;
+    --naranjo-osc: #C96F00;
+    --naranjo-suave: #FDF1E3;
+    --carbon: #3F3F3F;
+    --carbon-osc: #2B2B2B;
+    --gris: #6B6B6B;
+    --linea: #E4E4E4;
+    --fondo: #F5F5F4;
+    --blanco: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--carbon);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Cabecera con logo */
+  header {
+    background: var(--blanco);
+    border-bottom: 4px solid var(--naranjo);
+  }
+  .cabecera {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .cabecera img { height: 46px; width: auto; display: block; }
+  .etiqueta {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gris);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  /* Portada */
+  .portada {
+    background: var(--carbon);
+    background-image:
+      repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 14px, transparent 14px 28px);
+    color: var(--blanco);
+    padding: 56px 24px 120px;
+  }
+  .portada-int { max-width: 1080px; margin: 0 auto; }
+  .sobretitulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--naranjo);
+    margin-bottom: 14px;
+  }
+  .sobretitulo::before {
+    content: "";
+    width: 28px; height: 3px;
+    background: var(--naranjo);
+  }
+  h1 {
+    font-size: clamp(40px, 7vw, 68px);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -.02em;
+  }
+  h1 span { color: var(--naranjo); }
+  .bajada {
+    margin-top: 16px;
+    max-width: 560px;
+    font-size: 18px;
+    line-height: 1.5;
+    color: #D6D6D6;
+  }
+
+  /* Botones de módulo */
+  main { flex: 1; }
+  .modulos {
+    max-width: 1080px;
+    margin: -84px auto 0;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .modulo {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--blanco);
+    border-radius: 14px;
+    padding: 26px 24px 22px;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid var(--linea);
+    border-top: 6px solid var(--naranjo);
+    box-shadow: 0 10px 30px rgba(0,0,0,.10);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .modulo:hover { transform: translateY(-3px); box-shadow: 0 16px 36px rgba(0,0,0,.16); }
+  .modulo:focus-visible { outline: 3px solid var(--naranjo); outline-offset: 3px; }
+  .modulo.secundario { border-top-color: var(--carbon); }
+
+  .icono {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    display: grid; place-items: center;
+    background: var(--naranjo-suave);
+    color: var(--naranjo-osc);
+    margin-bottom: 18px;
+  }
+  .secundario .icono { background: #EDEDED; color: var(--carbon); }
+  .icono svg { width: 28px; height: 28px; }
+
+  .momento {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--gris);
+    margin-bottom: 6px;
+  }
+  .modulo h2 {
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--carbon-osc);
+    margin-bottom: 10px;
+  }
+  .modulo p {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--gris);
+    flex: 1;
+  }
+  .accion {
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--naranjo);
+    color: var(--blanco);
+    font-weight: 700;
+    font-size: 16px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    transition: background .15s ease;
+  }
+  .modulo:hover .accion { background: var(--naranjo-osc); }
+  .secundario .accion { background: var(--carbon); }
+  .secundario:hover .accion { background: var(--carbon-osc); }
+  .accion svg { width: 20px; height: 20px; }
+
+  .pronto {
+    position: absolute;
+    top: 18px; right: 18px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    background: #EDEDED;
+    color: var(--gris);
+    padding: 5px 9px;
+    border-radius: 999px;
+  }
+
+  /* Aviso de procesos independientes */
+  .aviso {
+    max-width: 1080px;
+    margin: 28px auto 0;
+    padding: 0 24px;
+  }
+  .aviso-int {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    background: var(--blanco);
+    border: 1px solid var(--linea);
+    border-left: 5px solid var(--naranjo);
+    border-radius: 10px;
+    padding: 18px 20px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .aviso-int svg { flex: none; width: 22px; height: 22px; color: var(--naranjo); margin-top: 1px; }
+  .aviso-int strong { color: var(--carbon-osc); }
+
+  /* Flujo de la jornada */
+  .jornada {
+    max-width: 1080px;
+    margin: 44px auto 56px;
+    padding: 0 24px;
+  }
+  .jornada h3 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--gris);
+    margin-bottom: 16px;
+  }
+  .linea-tiempo {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    counter-reset: paso;
+  }
+  .linea-tiempo li {
+    position: relative;
+    padding: 0 18px 0 0;
+    counter-increment: paso;
+  }
+  .linea-tiempo li::before {
+    content: counter(paso);
+    display: grid; place-items: center;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--carbon);
+    color: var(--blanco);
+    font-weight: 800;
+    font-size: 15px;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 12px;
+  }
+  .linea-tiempo li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 16px; left: 34px; right: 0;
+    height: 2px;
+    background: var(--linea);
+  }
+  .linea-tiempo li:first-child::before { background: var(--naranjo); }
+  .linea-tiempo b { display: block; font-size: 16px; color: var(--carbon-osc); margin-bottom: 4px; }
+  .linea-tiempo span { font-size: 14px; color: var(--gris); line-height: 1.5; }
+
+  footer {
+    background: var(--carbon-osc);
+    color: #A9A9A9;
+    font-size: 13px;
+  }
+  .pie {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .pie b { color: var(--naranjo); font-weight: 700; }
+
+  @media (max-width: 860px) {
+    .modulos { grid-template-columns: 1fr; margin-top: -72px; }
+    .portada { padding: 40px 20px 104px; }
+    .linea-tiempo { grid-template-columns: 1fr; gap: 18px; }
+    .linea-tiempo li { padding: 0 0 0 48px; }
+    .linea-tiempo li::before { position: absolute; left: 0; top: 0; margin: 0; }
+    .linea-tiempo li:not(:last-child)::after { top: 34px; bottom: -18px; left: 16px; right: auto; width: 2px; height: auto; }
+  }
+  @media (max-width: 520px) {
+    .cabecera img { height: 34px; }
+    .etiqueta { display: none; }
+    .bajada { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="cabecera">
+    <img src="logo-rentamaq.png" alt="Renta Maq">
+    <span class="etiqueta">Sistema de seguridad</span>
+  </div>
+</header>
+
+<main>
+  <section class="portada">
+    <div class="portada-int">
+      <div class="sobretitulo">Sistema de seguridad · Renta Maq</div>
+      <h1>Liderazgo <span>ASA</span></h1>
+      <p class="bajada">Revisa los peligros antes de iniciar cada operación y declara al cierre lo que observaste en terreno.</p>
+    </div>
+  </section>
+
+  <nav class="modulos" aria-label="Módulos del sistema">
+    <a class="modulo" href="liderazgo.html">
+      <div class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>
+      </div>
+      <div class="momento">Al iniciar cada operación</div>
+      <h2>ASA Liderazgo</h2>
+      <p>Revisión preventiva de peligros críticos y complementarios del área, toma de conocimiento de acciones subestándar y declaración del líder ASA.</p>
+      <div class="accion">Iniciar revisión
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
+
+    <a class="modulo" href="acciones-subestandar.html">
+      <div class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+      </div>
+      <div class="momento">Al finalizar las operaciones</div>
+      <h2>ASA Acciones sub estándar</h2>
+      <p>Declara las acciones subestándar efectivamente observadas: fecha, hora, detalle, intervención realizada y estado final.</p>
+      <div class="accion">Declarar acciones
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
+
+    <a class="modulo secundario" href="biblioteca.html">
+      <span class="pronto">Próximamente</span>
+      <div class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>
+      </div>
+      <div class="momento">Material de consulta</div>
+      <h2>ASA Biblioteca</h2>
+      <p>Estándares, procedimientos y material de entrenamiento. El contenido se incorporará más adelante.</p>
+      <div class="accion">Abrir biblioteca
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </div>
+    </a>
+  </nav>
+
+  <section class="aviso">
+    <div class="aviso-int">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+      <div><strong>Son procesos independientes.</strong> «ASA Acciones sub estándar» no es el paso final de «ASA Liderazgo». Si durante la jornada comienzas una operación distinta, abre un nuevo registro de ASA Liderazgo. Ante una acción peligrosa, interviene de inmediato: no esperes al cierre.</div>
+    </div>
+  </section>
+
+  <section class="jornada">
+    <h3>Tu jornada con ASA</h3>
+    <ol class="linea-tiempo">
+      <li><b>Inicio de operación</b><span>Completa ASA Liderazgo para el área y acepta la declaración.</span></li>
+      <li><b>Durante la operación</b><span>Observa las conductas leídas e interviene cualquier situación peligrosa.</span></li>
+      <li><b>Fin de operaciones</b><span>Declara en ASA Acciones sub estándar lo que observaste y lo que hiciste.</span></li>
+    </ol>
+  </section>
+</main>
+
+<footer>
+  <div class="pie">
+    <span><b>Renta Maq</b> · Sistema Liderazgo ASA</span>
+    <span>Versión de trabajo 2.0</span>
+  </div>
+</footer>
+
+</body>
+</html>
