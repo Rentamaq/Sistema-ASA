@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.0.1';
   const KEY_BORRADOR = 'asaLiderazgo.borrador.v1';
   const KEY_COLA = 'asaLiderazgo.colaEnvio.v1';
   const KEY_LIDER = 'asaLiderazgo.ultimoLider';
