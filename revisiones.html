@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Página aún no publicada: no está enlazada desde el inicio. -->
+<meta name="robots" content="noindex, nofollow">
+<title>Revisiones ASA Liderazgo · Renta Maq</title>
+<link rel="stylesheet" href="liderazgo.css?v=1.1.1">
+<style>
+  .filtros { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  .filtros .campo { margin: 0; }
+  .filtros input { width: 100%; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 14px 0 6px; }
+  .kpi { background: var(--blanco); border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; }
+  .kpi b { display: block; font-size: 24px; color: var(--carbon-osc); }
+  .kpi span { font-size: 12px; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+  .kpi.rojo b { color: var(--rojo); }
+  details.area { background: var(--blanco); border: 1px solid var(--linea); border-radius: 12px; margin-top: 14px; overflow: hidden; }
+  details.area > summary { list-style: none; cursor: pointer; padding: 14px 16px; display: flex; align-items: center; gap: 10px; border-left: 5px solid var(--naranjo); }
+  details.area > summary::-webkit-details-marker { display: none; }
+  details.area > summary h2 { font-size: 18px; margin: 0; color: var(--carbon-osc); }
+  details.area > summary .cuenta { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  details.area > summary::after { content: "▾"; color: var(--gris); transition: transform .15s; }
+  details.area:not([open]) > summary::after { transform: rotate(-90deg); }
+  .rev { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; padding: 12px 16px; border-top: 1px solid var(--linea); align-items: center; }
+  .rev .quien { font-weight: 700; color: var(--carbon-osc); }
+  .rev .meta { font-size: 13px; color: var(--gris); }
+  .rev .meta .num { font-family: Consolas, monospace; }
+  .rev .cifras-mini { font-size: 13px; color: var(--carbon); grid-column: 1; }
+  .rev .cifras-mini .rojo { color: var(--rojo); font-weight: 700; }
+  .rev .btn { padding: 10px 14px; font-size: 14px; grid-row: 1 / span 3; grid-column: 2; }
+  .chip.ok { background: var(--verde-suave); color: var(--verde); }
+  .chip.pend { background: var(--rojo-suave); color: var(--rojo); }
+  .vacio { text-align: center; color: var(--gris); padding: 30px 10px; }
+  .clave-caja { max-width: 420px; margin: 30px auto; }
+  @media (max-width: 680px) {
+    .filtros { grid-template-columns: 1fr 1fr; }
+    .filtros .busqueda { grid-column: 1 / -1; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="barra">
+  <div class="barra-int">
+    <a href="index.html" class="btn-inicio" title="Ir al inicio" aria-label="Ir al inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></svg>
+    </a>
+    <a href="index.html" class="logo" title="Volver al inicio"><img src="logo-rentamaq.png" alt="Renta Maq"></a>
+    <div class="barra-titulo">
+      <span class="modulo-nombre">Revisiones realizadas</span>
+      <span class="registro-id" id="actualizado"></span>
+    </div>
+  </div>
+</header>
+
+<main class="contenedor">
+  <div class="paso-cab">
+    <div class="paso-num">ASA Liderazgo</div>
+    <h1>Revisiones por área</h1>
+    <p>Todos los registros de ASA Liderazgo guardados en la planilla, agrupados por área operacional.</p>
+  </div>
+  <div id="contenido" aria-live="polite"><p class="cargando">Cargando…</p></div>
+</main>
+
+<script src="config.js?v=1.0.2"></script>
+<script src="pdf-asa.js?v=1.0.0"></script>
+<script src="revisiones.js?v=1.0.0"></script>
+</body>
+</html>
