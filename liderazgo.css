@@ -120,6 +120,10 @@ details.ref p b { color: var(--carbon-osc); }
 .segmento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 .segmento.dos { grid-template-columns: repeat(2, 1fr); }
 .seg { border: 1.5px solid #CFCFCF; background: var(--blanco); border-radius: 9px; padding: 11px 6px; font-weight: 700; cursor: pointer; font-size: 15px; }
+/* Evaluación inicial: textos largos → dos botones grandes y «No aplica» debajo, a todo el ancho */
+.segmento.inicial { grid-template-columns: 1fr 1fr; }
+.segmento.inicial .seg { line-height: 1.25; padding: 12px 10px; min-height: 58px; }
+.segmento.inicial .no_aplica { grid-column: 1 / -1; min-height: 0; padding: 9px 10px; font-size: 14px; }
 .seg[aria-pressed=true].cumple { background: var(--verde); border-color: var(--verde); color: #fff; }
 .seg[aria-pressed=true].no_cumple { background: var(--rojo); border-color: var(--rojo); color: #fff; }
 .seg[aria-pressed=true].no_aplica { background: var(--carbon); border-color: var(--carbon); color: #fff; }
