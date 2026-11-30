@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.7';
+  const APP_VERSION = '1.0.8';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -146,11 +146,13 @@
     e.modificado = ahora();
     e.historial.push({ t: e.modificado, campo, valor });
   }
+  // Lista de fotos de un peligro (tolera borradores de la v1.0.6, que guardaban un número).
+  function fotosDe(e) { return e && Array.isArray(e.fotos) ? e.fotos : []; }
   // Deja en el historial cuántas fotos hay, sin tocar la lista de fotos.
   function anotarFotos(id) {
     const e = ev(id);
     e.modificado = ahora();
-    e.historial.push({ t: e.modificado, campo: 'fotos', valor: (e.fotos || []).length });
+    e.historial.push({ t: e.modificado, campo: 'fotos', valor: fotosDe(e).length });
   }
   function errorItem(it) {
     const e = S.evaluaciones[it.id];
@@ -162,7 +164,7 @@
       if (!(e.medida || '').trim()) return 'Indica la medida de control aplicada.';
       if (!e.final) return 'Indica la condición final.';
       if (e.final === 'cumple' && !(e.evidencia || '').trim()) return 'Registra la evidencia de verificación en terreno.';
-      if (e.final === 'cumple' && !(e.fotos || []).length) return 'Adjunta al menos una foto de la verificación en terreno.';
+      if (e.final === 'cumple' && !fotosDe(e).length) return 'Adjunta al menos una foto de la verificación en terreno.';
       if (e.final === 'no_cumple') {
         if (!e.restringido) return 'Confirma que detuviste o restringiste las actividades expuestas.';
         if (!(e.gestion || '').trim()) return 'Indica la gestión / autorización pendiente.';
@@ -190,7 +192,7 @@
 
   // ---------- fotos de verificación (obligatorias al corregir en terreno) ----------
   function bloqueFotos(id, e) {
-    const fotos = e.fotos || [];
+    const fotos = fotosDe(e);
     const miniaturas = fotos.map((f, i) => `<div class="foto">
         <img src="${esc(f.d)}" alt="Foto de verificación ${i + 1}">
         <button type="button" class="foto-quitar" data-foto-quitar="${esc(id)}" data-i="${i}" aria-label="Quitar foto ${i + 1}">×</button>
@@ -232,7 +234,7 @@
     try { foto = await comprimirFoto(file); }
     catch (err) { window.alert('No se pudo leer la imagen. Intenta con otra foto.'); return; }
     const e = ev(id);
-    e.fotos = (e.fotos || []).concat(foto).slice(0, MAX_FOTOS);
+    e.fotos = fotosDe(e).concat(foto).slice(0, MAX_FOTOS);
     anotarFotos(id);
     if (!guardarBorrador()) {
       e.fotos.pop();
@@ -611,7 +613,7 @@
       const id = b.dataset.fotoQuitar;
       if (!window.confirm('¿Quitar esta foto de verificación?')) return;
       const e = ev(id);
-      e.fotos = (e.fotos || []).filter((f, i) => i !== Number(b.dataset.i));
+      e.fotos = fotosDe(e).filter((f, i) => i !== Number(b.dataset.i));
       anotarFotos(id);
       guardarBorrador(); repintarTarjeta(id); if (mostrarErrores) actualizarError();
       return;
@@ -689,7 +691,7 @@
         inicial: e.inicial || '', motivo: e.motivo || '', medida: e.medida || '', final: e.final || '',
         evidencia: e.evidencia || '', restringido: !!e.restringido, gestion: e.gestion || '', justificacion: e.justificacion || '',
         // Las fotos solo cuentan si la condición final quedó «Cumple» (corregida y verificada).
-        fotos: e.inicial === 'no_cumple' && e.final === 'cumple' ? (e.fotos || []) : [],
+        fotos: e.inicial === 'no_cumple' && e.final === 'cumple' ? fotosDe(e) : [],
         modificado: fechaHora(e.modificado),
         historial: (e.historial || []).map((h) => `${fechaHora(h.t)} ${h.campo}=${h.valor}`).join(' | ')
       });
@@ -701,7 +703,7 @@
     const evaluaciones = {};
     Object.keys(S.evaluaciones).forEach((k) => {
       const { fotos, ...resto } = S.evaluaciones[k];
-      evaluaciones[k] = { ...resto, n_fotos: (fotos || []).length };
+      evaluaciones[k] = { ...resto, n_fotos: Array.isArray(fotos) ? fotos.length : 0 };
     });
     return {
       ...S,
