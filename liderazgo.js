@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.6';
+  const APP_VERSION = '1.0.7';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -146,6 +146,12 @@
     e.modificado = ahora();
     e.historial.push({ t: e.modificado, campo, valor });
   }
+  // Deja en el historial cuántas fotos hay, sin tocar la lista de fotos.
+  function anotarFotos(id) {
+    const e = ev(id);
+    e.modificado = ahora();
+    e.historial.push({ t: e.modificado, campo: 'fotos', valor: (e.fotos || []).length });
+  }
   function errorItem(it) {
     const e = S.evaluaciones[it.id];
     if (esOtra() && it.terreno && !(it.peligro || '').trim()) return 'Describe el peligro identificado.';
@@ -227,10 +233,10 @@
     catch (err) { window.alert('No se pudo leer la imagen. Intenta con otra foto.'); return; }
     const e = ev(id);
     e.fotos = (e.fotos || []).concat(foto).slice(0, MAX_FOTOS);
-    registrarCambio(id, 'fotos', e.fotos.length);
+    anotarFotos(id);
     if (!guardarBorrador()) {
       e.fotos.pop();
-      registrarCambio(id, 'fotos', e.fotos.length);
+      anotarFotos(id);
       guardarBorrador();
       window.alert('No queda espacio en este equipo para guardar más fotos en el borrador. Quita alguna foto o cierra registros pendientes de envío.');
     }
@@ -606,7 +612,7 @@
       if (!window.confirm('¿Quitar esta foto de verificación?')) return;
       const e = ev(id);
       e.fotos = (e.fotos || []).filter((f, i) => i !== Number(b.dataset.i));
-      registrarCambio(id, 'fotos', e.fotos.length);
+      anotarFotos(id);
       guardarBorrador(); repintarTarjeta(id); if (mostrarErrores) actualizarError();
       return;
     }
