@@ -121,7 +121,13 @@
       this.texto(x, this.y - lh * 0.24, l, size, bold, color);
     });
   };
-  Doc.prototype.imagen = function (x, y, w, h) { this.op(`q ${n2(w)} 0 0 ${n2(h)} ${n2(x)} ${n2(PH - y - h)} cm /Im1 Do Q`); };
+  Doc.prototype.imagen = function (x, y, w, h, nombre) { this.op(`q ${n2(w)} 0 0 ${n2(h)} ${n2(x)} ${n2(PH - y - h)} cm /${nombre || 'Im1'} Do Q`); };
+  // Foto JPEG (dataURL) de verificación: se registra como /FtN y se dibuja.
+  Doc.prototype.foto = function (f, x, y, w, h) {
+    if (!this.fotos) this.fotos = [];
+    this.fotos.push({ datos: atob(String(f.d).split(',')[1] || ''), w: f.w, h: f.h });
+    this.imagen(x, y, w, h, `Ft${this.fotos.length}`);
+  };
 
   Doc.prototype.pies = function (izq) {
     const total = this.paginas.length;
@@ -148,7 +154,13 @@
     if (this.logo) {
       im = add(`<< /Type /XObject /Subtype /Image /Width ${this.logo.w} /Height ${this.logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${this.logo.datos.length} >>\nstream\n${this.logo.datos}\nendstream`);
     }
-    const recursos = `<< /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${im ? ` /XObject << /Im1 ${im} 0 R >>` : ''} >>`;
+    const xobj = [];
+    if (im) xobj.push(`/Im1 ${im} 0 R`);
+    (this.fotos || []).forEach((f, i) => {
+      const n = add(`<< /Type /XObject /Subtype /Image /Width ${f.w} /Height ${f.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${f.datos.length} >>\nstream\n${f.datos}\nendstream`);
+      xobj.push(`/Ft${i + 1} ${n} 0 R`);
+    });
+    const recursos = `<< /Font << /F1 ${f1} 0 R /F2 ${f2} 0 R >>${xobj.length ? ` /XObject << ${xobj.join(' ')} >>` : ''} >>`;
     const kids = [];
     this.paginas.forEach((ops) => {
       const cont = ops.join('\n');
@@ -239,7 +251,8 @@
       condicion: g(p, 'Condición verificable'), inicial: g(p, 'Evaluación inicial'), motivo: g(p, '¿Por qué no cumple?'),
       medida: g(p, 'Medida de control aplicada'), final: g(p, 'Condición final'), evidencia: g(p, 'Evidencia de verificación'),
       restringido: verdad(g(p, 'Actividad detenida/restringida')), gestion: g(p, 'Gestión / autorización'),
-      justificacion: g(p, 'Justificación No aplica'), modificado: g(p, 'Última modificación')
+      justificacion: g(p, 'Justificación No aplica'), modificado: g(p, 'Última modificación'),
+      fotos_enlaces: String(g(p, 'Fotos de verificación') || '').replace(/\s*\n\s*/g, ' · ')
     }));
     return {
       id: g(cab, 'ID registro'), lider: g(cab, 'Nombre de líder ASA'), fecha: g(cab, 'Fecha'),
@@ -338,7 +351,11 @@
       det.push(['¿Por qué no cumple?', e.motivo]);
       det.push(['Medida de control aplicada', e.medida]);
       det.push(['Condición final', etiquetaValor(e.final)]);
-      if (clave(e.final) === 'cumple') det.push(['Evidencia de verificación', e.evidencia]);
+      if (clave(e.final) === 'cumple') {
+        det.push(['Evidencia de verificación', e.evidencia]);
+        // Desde la planilla llegan los enlaces a Drive en vez de las fotos.
+        if (e.fotos_enlaces) det.push(['Fotos de verificación', e.fotos_enlaces]);
+      }
       if (clave(e.final) === 'no_cumple') {
         det.push(['Actividad detenida/restringida', e.restringido ? 'Sí' : 'No']);
         det.push(['Gestión / autorización pendiente', e.gestion]);
@@ -348,7 +365,11 @@
     }
     det.filter((d) => d[1]).forEach(([k, v]) => bloques.push({ l: cortar(`${k}: ${v}`, 8.5, false, w), s: 8.5, b: false, c: C.carbon, k }));
 
-    const alto = 18 + bloques.reduce((a, b) => a + b.l.length * b.s * 1.3 + 3, 0) + 6;
+    const fotos = clave(e.final) === 'cumple' ? (e.fotos || []).filter((f) => f && f.d && f.w && f.h) : [];
+    const FH = 120, GAP = 8;
+    const anchoFoto = fotos.length ? Math.min(...fotos.map((f) => FH * f.w / f.h), (w - GAP * (fotos.length - 1)) / fotos.length) : 0;
+    const altoFotos = fotos.length ? FH + 8 : 0;
+    const alto = 18 + bloques.reduce((a, b) => a + b.l.length * b.s * 1.3 + 3, 0) + altoFotos + 6;
     doc.asegurar(Math.min(alto, 260));
     const y0 = doc.y;
     const entero = alto <= doc.libre();
@@ -378,6 +399,18 @@
       });
       doc.y += 3;
     });
+    if (fotos.length) {
+      if (FH + 4 > doc.libre()) doc.nuevaPagina();
+      let xx = x;
+      fotos.forEach((f) => {
+        // cada foto conserva su proporción dentro de una celda anchoFoto × FH
+        const k = Math.min(anchoFoto / f.w, FH / f.h);
+        const fw = f.w * k, fh = f.h * k;
+        doc.foto(f, xx + (anchoFoto - fw) / 2, doc.y + 4 + (FH - fh) / 2, fw, fh);
+        xx += anchoFoto + GAP;
+      });
+      doc.y += altoFotos;
+    }
     doc.y = entero ? y0 + alto + 6 : doc.y + 10;
   }
 

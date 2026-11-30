@@ -6,7 +6,10 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.5';
+  const APP_VERSION = '1.0.6';
+  const MAX_FOTOS = 3;          // fotos de verificación por peligro
+  const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
+  const FOTO_CALIDAD = 0.7;
   const KEY_BORRADOR = 'asaLiderazgo.borrador.v1';
   const KEY_COLA = 'asaLiderazgo.colaEnvio.v1';
   const KEY_LIDER = 'asaLiderazgo.ultimoLider';
@@ -116,7 +119,12 @@
     };
   }
 
-  function guardarBorrador() { if (S && !S.hora_cierre) { S.paso = paso; localStorage.setItem(KEY_BORRADOR, JSON.stringify(S)); } }
+  // Devuelve false si el equipo no tiene espacio (las fotos pesan).
+  function guardarBorrador() {
+    if (!S || S.hora_cierre) return true;
+    S.paso = paso;
+    try { localStorage.setItem(KEY_BORRADOR, JSON.stringify(S)); return true; } catch (e) { return false; }
+  }
   function leerCola() { try { return JSON.parse(localStorage.getItem(KEY_COLA) || '[]'); } catch (e) { return []; } }
   function escribirCola(c) { localStorage.setItem(KEY_COLA, JSON.stringify(c)); }
 
@@ -148,6 +156,7 @@
       if (!(e.medida || '').trim()) return 'Indica la medida de control aplicada.';
       if (!e.final) return 'Indica la condición final.';
       if (e.final === 'cumple' && !(e.evidencia || '').trim()) return 'Registra la evidencia de verificación en terreno.';
+      if (e.final === 'cumple' && !(e.fotos || []).length) return 'Adjunta al menos una foto de la verificación en terreno.';
       if (e.final === 'no_cumple') {
         if (!e.restringido) return 'Confirma que detuviste o restringiste las actividades expuestas.';
         if (!(e.gestion || '').trim()) return 'Indica la gestión / autorización pendiente.';
@@ -173,6 +182,61 @@
     return r;
   }
 
+  // ---------- fotos de verificación (obligatorias al corregir en terreno) ----------
+  function bloqueFotos(id, e) {
+    const fotos = e.fotos || [];
+    const miniaturas = fotos.map((f, i) => `<div class="foto">
+        <img src="${esc(f.d)}" alt="Foto de verificación ${i + 1}">
+        <button type="button" class="foto-quitar" data-foto-quitar="${esc(id)}" data-i="${i}" aria-label="Quitar foto ${i + 1}">×</button>
+      </div>`).join('');
+    const agregar = fotos.length < MAX_FOTOS ? `<label class="foto-agregar">
+        <input type="file" accept="image/*" data-foto="${esc(id)}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+        <span>${fotos.length ? 'Agregar otra foto' : 'Tomar o adjuntar foto'}</span>
+      </label>` : '';
+    return `<div class="campo"><span class="etq">Foto de la verificación <span class="ayuda">(obligatoria · hasta ${MAX_FOTOS})</span></span>
+      <div class="fotos">${miniaturas}${agregar}</div></div>`;
+  }
+
+  // Reduce la foto para que el registro pese poco (y quepa en el equipo si no hay señal).
+  function comprimirFoto(file) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const k = Math.min(1, FOTO_LADO / Math.max(img.naturalWidth, img.naturalHeight));
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
+          const ctx = cv.getContext('2d');
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          res({ d: cv.toDataURL('image/jpeg', FOTO_CALIDAD), w: cv.width, h: cv.height, t: ahora() });
+        } catch (err) { rej(err); } finally { URL.revokeObjectURL(url); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('imagen')); };
+      img.src = url;
+    });
+  }
+
+  async function agregarFoto(id, input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    let foto;
+    try { foto = await comprimirFoto(file); }
+    catch (err) { window.alert('No se pudo leer la imagen. Intenta con otra foto.'); return; }
+    const e = ev(id);
+    e.fotos = (e.fotos || []).concat(foto).slice(0, MAX_FOTOS);
+    registrarCambio(id, 'fotos', e.fotos.length);
+    if (!guardarBorrador()) {
+      e.fotos.pop();
+      registrarCambio(id, 'fotos', e.fotos.length);
+      guardarBorrador();
+      window.alert('No queda espacio en este equipo para guardar más fotos en el borrador. Quita alguna foto o cierra registros pendientes de envío.');
+    }
+    repintarTarjeta(id); if (mostrarErrores) actualizarError();
+  }
+
   function tarjetaPeligro(it) {
     const e = S.evaluaciones[it.id] || {};
     const err = mostrarErrores ? errorItem(it) : null;
@@ -188,7 +252,8 @@
       let fin = '';
       if (e.final === 'cumple') {
         fin = `<div class="campo"><label>Evidencia de verificación en terreno</label>
-          <textarea data-ev="${esc(it.id)}" data-campo="evidencia" placeholder="Qué verificaste y cómo, quién lo constató…">${esc(e.evidencia)}</textarea></div>`;
+          <textarea data-ev="${esc(it.id)}" data-campo="evidencia" placeholder="Qué verificaste y cómo, quién lo constató…">${esc(e.evidencia)}</textarea></div>
+          ${bloqueFotos(it.id, e)}`;
       } else if (e.final === 'no_cumple') {
         fin = `<div class="alerta"><b>Condición pendiente.</b> Detén o restringe las actividades expuestas a riesgos no controlados y gestiona la autorización antes del reinicio.</div>
           <label class="check-linea"><input type="checkbox" data-ev="${esc(it.id)}" data-campo="restringido" ${e.restringido ? 'checked' : ''}>
@@ -506,6 +571,7 @@
   }
   function onChange(evt) {
     const t = evt.target;
+    if (t.dataset.foto) { agregarFoto(t.dataset.foto, t); return; }
     if (t.dataset.multi) {
       const obj = S[t.dataset.multi];
       if (t.checked) obj[t.dataset.nombre] = ''; else delete obj[t.dataset.nombre];
@@ -535,6 +601,15 @@
   function onClick(evt) {
     const b = evt.target.closest('button');
     if (!b) return;
+    if (b.dataset.fotoQuitar) {
+      const id = b.dataset.fotoQuitar;
+      if (!window.confirm('¿Quitar esta foto de verificación?')) return;
+      const e = ev(id);
+      e.fotos = (e.fotos || []).filter((f, i) => i !== Number(b.dataset.i));
+      registrarCambio(id, 'fotos', e.fotos.length);
+      guardarBorrador(); repintarTarjeta(id); if (mostrarErrores) actualizarError();
+      return;
+    }
     if (b.dataset.area) {
       if (S.area && S.area !== b.dataset.area && Object.keys(S.evaluaciones).length) {
         if (!window.confirm('Cambiar de área descarta las evaluaciones ya hechas para el área anterior. ¿Continuar?')) return;
@@ -607,6 +682,8 @@
         tipo, id: it.id, peligro: it.peligro, nivel: it.nivel || '', condicion: it.condicion || '', control_referencia: it.control || '',
         inicial: e.inicial || '', motivo: e.motivo || '', medida: e.medida || '', final: e.final || '',
         evidencia: e.evidencia || '', restringido: !!e.restringido, gestion: e.gestion || '', justificacion: e.justificacion || '',
+        // Las fotos solo cuentan si la condición final quedó «Cumple» (corregida y verificada).
+        fotos: e.inicial === 'no_cumple' && e.final === 'cumple' ? (e.fotos || []) : [],
         modificado: fechaHora(e.modificado),
         historial: (e.historial || []).map((h) => `${fechaHora(h.t)} ${h.campo}=${h.valor}`).join(' | ')
       });
@@ -614,8 +691,15 @@
     agregar(esOtra() ? 'Identificado en terreno' : 'Crítico', itemsCriticos());
     agregar('Complementario', itemsComplementarios());
     const filas_lectura = itemsAcciones().map((a) => ({ codigo: a.codigo, accion: a.accion, leida: fechaHora(S.lectura[a.codigo]) }));
+    // Las fotos viajan solo en filas_evaluacion, para no enviarlas dos veces.
+    const evaluaciones = {};
+    Object.keys(S.evaluaciones).forEach((k) => {
+      const { fotos, ...resto } = S.evaluaciones[k];
+      evaluaciones[k] = { ...resto, n_fotos: (fotos || []).length };
+    });
     return {
       ...S,
+      evaluaciones,
       area_nombre: nombreArea(),
       area_homologada: !esOtra(),
       fuentes_catalogo: CAT.fuentes,
@@ -655,9 +739,18 @@
     const reg = construirEnvio();
     let enviado = false, motivo = '';
     try { await enviar(reg); enviado = true; } catch (e) { motivo = e.message; }
-    if (!enviado) { const c = leerCola(); c.push(reg); escribirCola(c); }
-    guardarEnHistorial(reg);
+    // El borrador se quita antes de encolar: con fotos, borrador + cola podrían no caber juntos.
     localStorage.removeItem(KEY_BORRADOR);
+    if (!enviado) {
+      const c = leerCola(); c.push(reg);
+      try { escribirCola(c); } catch (e) {
+        S.hora_cierre = null; S.estado_cierre = null; guardarBorrador();
+        btn.disabled = false; btn.textContent = 'Guardar y cerrar ASA Liderazgo';
+        window.alert('No se pudo enviar a la planilla y no queda espacio en este equipo para guardar el registro con sus fotos. Busca señal y vuelve a presionar «Guardar y cerrar».');
+        return;
+      }
+    }
+    guardarEnHistorial(reg);
     pantallaFinal(reg, enviado, motivo);
   }
 
