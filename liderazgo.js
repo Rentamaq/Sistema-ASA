@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.4';
+  const APP_VERSION = '1.0.5';
   const KEY_BORRADOR = 'asaLiderazgo.borrador.v1';
   const KEY_COLA = 'asaLiderazgo.colaEnvio.v1';
   const KEY_LIDER = 'asaLiderazgo.ultimoLider';
@@ -672,15 +672,6 @@
     localStorage.setItem(KEY_HISTORIAL, JSON.stringify(h.slice(0, 40)));
   }
 
-  function descargar(reg) {
-    const blob = new Blob([JSON.stringify(reg, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${reg.id}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }
-
   function pantallaFinal(reg, enviado, motivo) {
     $('#navegacion').hidden = true;
     $('#progresoBarra').style.width = '100%';
@@ -695,12 +686,18 @@
         ? 'El envío a la planilla aún no está configurado. El registro quedó guardado en este equipo y se enviará automáticamente cuando se configure.'
         : 'No se pudo enviar a la planilla (sin conexión o error). El registro quedó guardado en este equipo y se reintentará al volver a abrir el módulo.'}</div>`}
       <div class="acciones-final">
-        <button type="button" class="btn btn-pri" id="btnNuevo">Nuevo ASA Liderazgo (otra operación)</button>
+        <button type="button" class="btn btn-pri" id="btnPdf">Descargar levantamiento en PDF</button>
+        <button type="button" class="btn btn-sec" id="btnNuevo">Nuevo ASA Liderazgo (otra operación)</button>
         <a class="btn btn-osc" href="index.html">Volver al inicio</a>
-        <button type="button" class="btn btn-sec btn-peq" id="btnDescargar">Descargar copia del registro</button>
       </div></div>`;
     $('#btnNuevo').onclick = () => { S = nuevoRegistro(); paso = 0; mostrarErrores = false; guardarBorrador(); pintar(true); };
-    $('#btnDescargar').onclick = () => descargar(reg);
+    $('#btnPdf').onclick = async () => {
+      const b = $('#btnPdf');
+      b.disabled = true; b.textContent = 'Generando PDF…';
+      try { await window.ASAPDF.descargar(window.ASAPDF.desdeEnvio(reg)); }
+      catch (e) { window.alert('No se pudo generar el PDF. Inténtalo de nuevo.'); }
+      b.disabled = false; b.textContent = 'Descargar levantamiento en PDF';
+    };
     actualizarAvisoCola();
     window.scrollTo(0, 0);
   }
