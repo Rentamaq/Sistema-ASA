@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ASA Biblioteca · Renta Maq</title>
+<style>
+  :root {
+    --naranjo: #E88305;
+    --naranjo-osc: #C96F00;
+    --naranjo-suave: #FDF1E3;
+    --carbon: #3F3F3F;
+    --carbon-osc: #2B2B2B;
+    --gris: #6B6B6B;
+    --linea: #E4E4E4;
+    --fondo: #F5F5F4;
+    --blanco: #FFFFFF;
+    --rojo: #C62828;
+    --rojo-suave: #FDECEA;
+    --ill-sky: #e7eef4;
+    --ill-ground: #c9b48f;
+    --ill-rock: #a08a68;
+    --ill-rock2: #7d6a4f;
+    --ill-yellow: #E88305;
+    --ill-dark: #2B2B2B;
+    --ill-glass: #9fc6df;
+    --ill-wheel: #2B2B2B;
+    --ill-white: #ffffff;
+    --ill-red: #c62828;
+    --ill-orange: #C96F00;
+    --ill-water: #4a8fc0;
+    --ill-water2: #7fb4da;
+    --ill-gray: #8b9098;
+    --ill-load: #9b6a3c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    background: var(--fondo);
+    color: var(--carbon);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .barra { position: sticky; top: 0; z-index: 20; background: var(--blanco); border-bottom: 4px solid var(--naranjo); }
+  .barra-int { max-width: 1080px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+  .logo img { height: 34px; display: block; }
+  .btn-inicio {
+    flex: none; width: 40px; height: 40px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: var(--naranjo); color: var(--blanco); text-decoration: none;
+  }
+  .btn-inicio:hover { background: var(--naranjo-osc); }
+  .btn-inicio:focus-visible, .tabs button:focus-visible, .thumb:focus-visible, .nav button:focus-visible, .pic:focus-visible, .abrir:focus-visible {
+    outline: 3px solid var(--naranjo); outline-offset: 2px;
+  }
+  .btn-inicio svg { width: 22px; height: 22px; }
+  .barra-titulo { margin-left: auto; text-align: right; }
+  .modulo-nombre { font-weight: 800; color: var(--carbon-osc); font-size: 15px; display: block; white-space: nowrap; }
+  .modulo-sub { font-size: 12px; color: var(--gris); }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 22px 16px 48px; }
+  .intro h1 { font-size: clamp(1.6rem, 4vw, 2.1rem); line-height: 1.1; letter-spacing: -.02em; color: var(--carbon-osc); }
+  .intro p { margin-top: 8px; color: var(--gris); max-width: 68ch; line-height: 1.5; }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--linea); margin: 18px 0 14px; overflow-x: auto; }
+  .tabs button {
+    font: inherit; font-weight: 700; color: var(--gris); background: none; border: 0;
+    border-bottom: 4px solid transparent; margin-bottom: -2px; padding: 10px 16px; cursor: pointer;
+    white-space: nowrap; border-radius: 8px 8px 0 0; min-height: 44px;
+  }
+  .tabs button:hover { color: var(--carbon); background: var(--naranjo-suave); }
+  .tabs button[aria-selected="true"] { color: var(--carbon-osc); border-bottom-color: var(--naranjo); }
+
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 12px; scrollbar-width: thin; }
+  .thumb {
+    flex: 0 0 auto; width: 92px; border: 2px solid var(--linea); background: var(--blanco);
+    border-radius: 10px; padding: 4px; cursor: pointer; color: var(--carbon); font: inherit; text-align: center;
+  }
+  .thumb svg { display: block; width: 100%; height: auto; border-radius: 6px; background: var(--ill-sky); }
+  .thumb span { display: block; font-size: .72rem; font-weight: 800; margin-top: 3px; }
+  .thumb[aria-current="true"] { border-color: var(--naranjo); box-shadow: 0 0 0 2px var(--naranjo); }
+
+  .stage {
+    display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 22px;
+    background: var(--blanco); border: 1px solid var(--linea); border-top: 6px solid var(--naranjo);
+    border-radius: 16px; padding: 20px; margin-top: 4px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.06);
+  }
+  .pic { position: relative; display: block; align-self: start; border-radius: 12px; overflow: hidden; border: 1px solid var(--linea); text-decoration: none; color: inherit; background: var(--ill-sky); }
+  .pic svg { display: block; width: 100%; height: auto; }
+  .pic .open {
+    position: absolute; left: 10px; bottom: 10px; background: var(--naranjo); color: var(--blanco);
+    font-weight: 700; font-size: .85rem; padding: 8px 12px; border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .code { display: inline-block; background: var(--carbon-osc); color: var(--blanco); font-weight: 800; font-size: .78rem; letter-spacing: .04em; padding: 4px 8px; border-radius: 6px; }
+  .info h2 { margin: .45rem 0 .2rem; font-size: clamp(1.25rem, 3vw, 1.7rem); line-height: 1.15; color: var(--carbon-osc); }
+  .rev { color: var(--gris); font-size: .92rem; }
+  .lead { margin-top: .7rem; line-height: 1.5; }
+  .info h3 { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gris); margin: 1rem 0 .4rem; }
+  .info ul { margin: 0; padding-left: 1.15rem; }
+  .info li { margin: .28rem 0; line-height: 1.4; }
+  .cl { color: var(--gris); font-size: .86em; white-space: nowrap; }
+  .field { border-left: 4px solid var(--rojo); background: var(--rojo-suave); padding: 8px 12px; border-radius: 0 8px 8px 0; }
+  .nota { margin-top: .8rem; font-size: .92rem; color: var(--gris); line-height: 1.45; }
+  .abrir {
+    display: inline-flex; margin-top: 14px; background: var(--naranjo); color: var(--blanco);
+    text-decoration: none; font-weight: 700; padding: 12px 16px; border-radius: 10px; min-height: 44px; align-items: center;
+  }
+  .abrir:hover { background: var(--naranjo-osc); }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; }
+  .nav button {
+    font: inherit; font-weight: 700; background: var(--blanco); color: var(--carbon);
+    border: 2px solid var(--linea); border-radius: 10px; padding: 10px 16px; cursor: pointer; min-height: 44px;
+  }
+  .nav button:hover { border-color: var(--naranjo); }
+  .count { color: var(--gris); font-weight: 700; }
+  .pie-bib { margin-top: 22px; color: var(--gris); font-size: .92rem; line-height: 1.5; }
+  .pie-bib a { color: var(--naranjo-osc); }
+  @media (max-width: 800px) {
+    .stage { grid-template-columns: 1fr; padding: 14px; }
+  }
+  @media (max-width: 560px) {
+    .logo img { height: 28px; }
+    .modulo-sub { display: none; }
+    .modulo-nombre { font-size: 14px; }
+    .tabs button { padding: 10px 12px; font-size: .92rem; }
+    .nav button { padding: 10px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .thumb, .pic svg { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="barra-int">
+    <a href="index.html" class="btn-inicio" title="Ir al inicio" aria-label="Ir al inicio">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9v11a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9"/></svg>
+    </a>
+    <a href="index.html" class="logo" title="Volver al inicio"><img src="logo-rentamaq.png" alt="Renta Maq"></a>
+    <div class="barra-titulo">
+      <span class="modulo-nombre">ASA Biblioteca</span>
+      <span class="modulo-sub">Material de consulta</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="intro">
+    <h1>Estándares HPRC y material de apoyo</h1>
+    <p>Los 17 estándares Teck de riesgos de alto potencial, el plan de verificación para empresas contratistas y el afiche de riesgos críticos. La ficha resume el documento. Pincha la ilustración para abrir el PDF en el visor, con zoom. En el computador usa las flechas; en el teléfono, desliza la ficha.</p>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Secciones de la biblioteca">
+    <button type="button" role="tab" id="t-hprc" data-grupo="hprc" aria-selected="true" aria-controls="biblioteca">Estándares HPRC</button>
+    <button type="button" role="tab" id="t-apoyo" data-grupo="apoyo" aria-selected="false" tabindex="-1" aria-controls="biblioteca">Material de apoyo</button>
+  </div>
+
+  <div id="biblioteca">
+    <nav class="strip" id="strip" aria-label="Documentos"></nav>
+    <div class="stage" id="stage">
+      <a class="pic" id="pic" href="biblioteca/visor.html?doc=HPRC-01"></a>
+      <section class="info" id="info" aria-live="polite"></section>
+    </div>
+    <div class="nav">
+      <button id="prev" type="button">← Anterior</button>
+      <span class="count" id="count"></span>
+      <button id="next" type="button">Siguiente →</button>
+    </div>
+  </div>
+
+  <p class="pie-bib">Los números entre corchetes son cláusulas del documento. Los estándares aplican también a contratistas y son obligatorios salvo una exención formal HPRC. La cinta sin marcar no es barricada (HPRC-16). Esta biblioteca incluye HPRC-13, HPRC-15 y HPRC-16.
+    · <a href="https://drive.google.com/drive/folders/1pFrhl6qJzHA-T2HzrQ2RGP6M9-Yxf3Eo" target="_blank" rel="noopener">Carpeta en Drive</a></p>
+</main>
+<script src="biblioteca/datos.js?v=1"></script>
+<script src="biblioteca/galeria.js?v=1"></script>
+</body>
+</html>
