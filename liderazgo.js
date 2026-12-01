@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.8';
+  const APP_VERSION = '1.0.9';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -111,6 +111,7 @@
       otros_equipos: ['', '', '', ''],
       evaluaciones: {},       // idPeligro -> evaluación
       peligros_terreno: [],   // solo para área «Otra»
+      complementarios_otros: [], // otros peligros complementarios agregados por el líder
       lectura: {},            // código acción -> ISO hora de lectura
       declaracion: null,
       hora_cierre: null,
@@ -135,7 +136,12 @@
     if (esOtra()) return S.peligros_terreno;
     return CAT.criticos.filter((c) => c.area === S.area);
   }
-  function itemsComplementarios() { return esOtra() ? [] : CAT.complementarios.filter((c) => c.area === S.area); }
+  // Otros peligros complementarios que el líder identifica en terreno (fuera del catálogo).
+  function otrosComp() { return S.complementarios_otros || (S.complementarios_otros = []); }
+  function itemsComplementarios() {
+    return [...(esOtra() ? [] : CAT.complementarios.filter((c) => c.area === S.area)), ...otrosComp()];
+  }
+  function buscarTerreno(id) { return S.peligros_terreno.find((x) => x.id === id) || otrosComp().find((x) => x.id === id); }
   function itemsAcciones() { return esOtra() ? [] : CAT.acciones.filter((a) => a.area === S.area); }
 
   // ---------- evaluación de peligros ----------
@@ -156,7 +162,8 @@
   }
   function errorItem(it) {
     const e = S.evaluaciones[it.id];
-    if (esOtra() && it.terreno && !(it.peligro || '').trim()) return 'Describe el peligro identificado.';
+    if (it.terreno && !(it.peligro || '').trim()) return 'Describe el peligro identificado.';
+    if (it.otro && !(it.condicion || '').trim()) return 'Describe la condición verificable.';
     if (!e || !e.inicial) return 'Falta evaluar.';
     if (e.inicial === 'no_aplica' && !(e.justificacion || '').trim()) return 'Justifica por qué no aplica.';
     if (e.inicial === 'no_cumple') {
@@ -284,7 +291,14 @@
     }
 
     let cab;
-    if (it.terreno) {
+    if (it.otro) {
+      cab = `<div class="peligro-cab"><span class="chip id">${esc(it.id)}</span><span class="chip">Otro peligro complementario</span>
+          <button type="button" class="btn-texto" style="margin-left:auto" data-quitar="${esc(it.id)}">Quitar</button></div>
+        <div class="campo"><label>Peligro identificado</label>
+          <textarea data-terreno="${esc(it.id)}" data-campo="peligro" placeholder="Describe el peligro que identificaste">${esc(it.peligro)}</textarea></div>
+        <div class="campo"><label>Condición verificable</label>
+          <textarea data-terreno="${esc(it.id)}" data-campo="condicion" placeholder="Qué condición debe cumplirse y verificarse en terreno para controlarlo">${esc(it.condicion)}</textarea></div>`;
+    } else if (it.terreno) {
       cab = `<div class="peligro-cab"><span class="chip id">${esc(it.id)}</span><span class="chip">Identificado en terreno</span>
           <button type="button" class="btn-texto" style="margin-left:auto" data-quitar="${esc(it.id)}">Quitar</button></div>
         <div class="campo"><label>Peligro identificado</label>
@@ -305,7 +319,7 @@
       <div class="segmento inicial">
         <button type="button" class="seg cumple" data-set="inicial" data-id="${esc(it.id)}" data-val="cumple" aria-pressed="${sel('cumple')}">Cumple las condiciones verificables</button>
         <button type="button" class="seg no_cumple" data-set="inicial" data-id="${esc(it.id)}" data-val="no_cumple" aria-pressed="${sel('no_cumple')}">No cumple con las condiciones verificables</button>
-        <button type="button" class="seg no_aplica" data-set="inicial" data-id="${esc(it.id)}" data-val="no_aplica" aria-pressed="${sel('no_aplica')}">No aplica</button>
+        ${it.otro ? '' : `<button type="button" class="seg no_aplica" data-set="inicial" data-id="${esc(it.id)}" data-val="no_aplica" aria-pressed="${sel('no_aplica')}">No aplica</button>`}
       </div>
       ${cuerpo}
       ${err ? `<div class="alerta" style="margin-top:10px"><b>${esc(err)}</b></div>` : ''}
@@ -395,9 +409,13 @@
   };
 
   R.complementarios = () => {
-    if (esOtra()) return `<div class="nota">El área «${esc(S.area_otra)}» no tiene catálogo de peligros complementarios. Puedes continuar.</div>`;
     const items = itemsComplementarios();
-    return contadorPeligros(items) + items.map(tarjetaPeligro).join('');
+    const otros = `<div class="otros-comp">
+        <div class="nota"><b>¿Identificas otro peligro complementario?</b> Es importante que, si consideras otro peligro complementario, se identifique, se evalúe y se tomen las medidas de control adecuadas.</div>
+        <button type="button" class="btn btn-sec" style="width:100%" id="btnAgregarOtroComp">+ Agregar otro peligro complementario</button>
+      </div>`;
+    const intro = esOtra() ? `<div class="nota">El área «${esc(S.area_otra)}» no tiene catálogo de peligros complementarios.</div>` : '';
+    return intro + (items.length ? contadorPeligros(items) : '') + items.map(tarjetaPeligro).join('') + otros;
   };
 
   R.conocimiento = () => {
@@ -572,7 +590,7 @@
     if (t.dataset.k) { setRuta(S, t.dataset.k, t.value); }
     else if (t.dataset.ev && t.type !== 'checkbox') { const e = ev(t.dataset.ev); e[t.dataset.campo] = t.value; e.modificado = ahora(); }
     else if (t.dataset.cant) { S[t.dataset.cant][t.dataset.nombre] = t.value; }
-    else if (t.dataset.terreno) { const it = S.peligros_terreno.find((x) => x.id === t.dataset.terreno); if (it) it[t.dataset.campo] = t.value; }
+    else if (t.dataset.terreno) { const it = buscarTerreno(t.dataset.terreno); if (it) it[t.dataset.campo] = t.value; }
     else return;
     guardarBorrador();
     if (mostrarErrores) actualizarError();
@@ -621,7 +639,7 @@
     if (b.dataset.area) {
       if (S.area && S.area !== b.dataset.area && Object.keys(S.evaluaciones).length) {
         if (!window.confirm('Cambiar de área descarta las evaluaciones ya hechas para el área anterior. ¿Continuar?')) return;
-        S.evaluaciones = {}; S.lectura = {}; S.declaracion = null; S.peligros_terreno = [];
+        S.evaluaciones = {}; S.lectura = {}; S.declaracion = null; S.peligros_terreno = []; S.complementarios_otros = [];
       }
       S.area = b.dataset.area;
       guardarBorrador(); pintarConservandoScroll();
@@ -645,8 +663,21 @@
       const ta = document.querySelector(`[data-terreno="${id}"]`); if (ta) ta.focus();
       return;
     }
+    if (b.id === 'btnAgregarOtroComp') {
+      const lista = otrosComp();
+      let n = lista.length + 1, id = `CO-${p2(n)}`;
+      while (lista.some((x) => x.id === id)) id = `CO-${p2(++n)}`;
+      lista.push({ id, terreno: true, otro: true, peligro: '', condicion: '', control: '', nivel: '' });
+      guardarBorrador(); pintarConservandoScroll();
+      const ta = document.querySelector(`[data-terreno="${id}"]`);
+      if (ta) { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus(); }
+      return;
+    }
     if (b.dataset.quitar) {
+      const it = buscarTerreno(b.dataset.quitar);
+      if (it && it.otro && (it.peligro || it.condicion || S.evaluaciones[it.id]) && !window.confirm('¿Quitar este peligro y su evaluación?')) return;
       S.peligros_terreno = S.peligros_terreno.filter((x) => x.id !== b.dataset.quitar);
+      S.complementarios_otros = otrosComp().filter((x) => x.id !== b.dataset.quitar);
       delete S.evaluaciones[b.dataset.quitar];
       guardarBorrador(); pintarConservandoScroll();
     }

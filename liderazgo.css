@@ -129,6 +129,10 @@ details.ref p b { color: var(--carbon-osc); }
 .seg[aria-pressed=true].no_aplica { background: var(--carbon); border-color: var(--carbon); color: #fff; }
 
 .bloque { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--linea); }
+/* Otros peligros complementarios agregados por el líder */
+.otros-comp { margin-top: 18px; padding-top: 16px; border-top: 2px dashed var(--linea); }
+.otros-comp .nota { margin-top: 0; }
+
 /* Fotos de verificación */
 .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
 .foto { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 1px solid var(--linea); background: #F4F4F4; }
