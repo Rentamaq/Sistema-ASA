@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Documento · ASA Biblioteca</title>
+<style>
+:root{color-scheme:light;--bar:#2B2B2B;--bar2:#3F3F3F;--bg:#5c564f;--ink:#f6f3ef;--muted:#c8c2ba;--accent:#E88305;--ok:#8fd9a8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+.top{position:sticky;top:0;z-index:5;background:var(--bar);box-shadow:0 2px 8px rgba(0,0,0,.35);
+  padding-top:env(safe-area-inset-top,0px);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+.row{display:flex;align-items:center;gap:8px;min-height:56px;flex-wrap:wrap;padding-block:6px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:700;padding:8px 12px;border-radius:999px;background:var(--accent);min-height:40px}
+.back:hover{background:#C96F00}
+.ttl{flex:1;min-width:160px;display:flex;align-items:center;gap:10px}
+.code{background:var(--accent);color:#fff;font-weight:800;font-size:.8rem;padding:3px 8px;border-radius:6px;flex:none}
+.name{font-weight:600;line-height:1.25}
+.tools{display:flex;align-items:center;gap:6px;margin-left:auto}
+.tools button{font:inherit;font-weight:800;color:var(--ink);background:var(--bar2);border:0;border-radius:8px;min-width:44px;height:40px;cursor:pointer}
+.tools button:hover{background:#555}
+.tools output{min-width:52px;text-align:center;font-variant-numeric:tabular-nums;color:var(--muted);font-size:.9rem}
+#pg{color:var(--muted);font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bar2);color:var(--muted);white-space:nowrap}
+.chip.ok{color:var(--ok)}
+a:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#doc{display:flex;flex-direction:column;align-items:safe center;overflow-x:auto;gap:14px;padding:18px max(10px,env(safe-area-inset-right,0px)) 28px max(10px,env(safe-area-inset-left,0px))}
+.pg{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.45);position:relative;max-width:100%}
+.pg canvas{display:block;width:100%;height:100%}
+.pg .ph{position:absolute;inset:0;display:grid;place-items:center;color:#888;font-size:.9rem}
+.msg{max-width:560px;margin:40px auto;padding:20px;background:var(--bar);border-radius:12px;line-height:1.5}
+.msg a{color:var(--accent)}
+.foot{text-align:center;color:var(--muted);font-size:.8rem;padding:0 16px 28px;line-height:1.45}
+.foot a{color:inherit}
+@media (max-width:560px){.chip{display:none}.name{font-size:.92rem}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <a class="back" id="back" href="../biblioteca.html">← Guía</a>
+    <div class="ttl"><span class="code" id="code">PDF</span><span class="name" id="name">Documento</span></div>
+    <div class="tools">
+      <span id="pg">Cargando…</span>
+      <button id="zo" type="button" aria-label="Alejar">−</button>
+      <output id="zv" aria-live="polite">100%</output>
+      <button id="zi" type="button" aria-label="Acercar">+</button>
+      <span class="chip" id="net"></span>
+    </div>
+  </div>
+</header>
+<main id="doc" aria-label="Documento"></main>
+<p class="foot" id="foot"></p>
+<script src="datos.js?v=1"></script>
+<script src="pdfjs/pdf.min.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get('doc') || '';
+const docInfo = (window.ASA_BIB && window.ASA_BIB.DOCS || []).find(d => d.id === id);
+const docEl = document.getElementById('doc');
+const pgOut = document.getElementById('pg');
+const zv = document.getElementById('zv');
+const net = document.getElementById('net');
+const back = document.getElementById('back');
+let pdf = null, zoom = 1, pages = [], io = null;
+
+function netState(){ net.textContent = navigator.onLine ? 'En línea' : 'Sin conexión'; net.classList.toggle('ok', navigator.onLine); }
+addEventListener('online', netState); addEventListener('offline', netState); netState();
+
+if ('serviceWorker' in navigator && /github\.io$/.test(location.hostname)) {
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+}
+
+if (!docInfo) {
+  document.getElementById('name').textContent = 'Documento no encontrado';
+  pgOut.textContent = '';
+  docEl.innerHTML = '<div class="msg"><b>Ese documento no está en la biblioteca.</b><br><a href="../biblioteca.html">Volver a la guía</a></div>';
+} else {
+  document.title = docInfo.codigo + ' · ' + docInfo.titulo;
+  document.getElementById('code').textContent = docInfo.codigo;
+  document.getElementById('name').textContent = docInfo.titulo;
+  back.href = '../biblioteca.html#' + docInfo.id;
+  const drive = 'https://drive.google.com/file/d/' + docInfo.drive + '/view';
+  document.getElementById('foot').innerHTML = 'Copia guardada en este sitio para consulta. <a href="' + drive + '" target="_blank" rel="noopener">Ver original en Drive</a>';
+  const PDF_URL = 'pdf/' + docInfo.pdf;
+
+  function baseWidth(){ return Math.min(docEl.clientWidth - 20, 900); }
+  async function render(p){
+    if (p.done || p.busy) return; p.busy = true;
+    try {
+      const page = await pdf.getPage(p.n);
+      const w = p.el.clientWidth, vp1 = page.getViewport({ scale: 1 });
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const vp = page.getViewport({ scale: (w / vp1.width) * dpr });
+      const c = document.createElement('canvas');
+      c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      p.el.innerHTML = ''; p.el.appendChild(c); p.done = true;
+    } catch (e) {
+      p.el.innerHTML = '<div class="ph">No se pudo dibujar la página ' + p.n + '</div>';
+    }
+    p.busy = false;
+  }
+  function layout(){
+    const bw = baseWidth() * zoom;
+    pages.forEach(function (p) {
+      p.el.style.width = bw + 'px';
+      p.el.style.height = (bw * p.ratio) + 'px';
+      p.done = false;
+      p.el.innerHTML = '<div class="ph">Página ' + p.n + '</div>';
+    });
+    if (io) io.disconnect();
+    io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) render(pages[+e.target.dataset.i]); });
+    }, { rootMargin: '600px 0px' });
+    pages.forEach(function (p) { io.observe(p.el); });
+    zv.textContent = Math.round(zoom * 100) + '%';
+  }
+  function track(){
+    const mid = innerHeight * 0.35; let cur = 1;
+    for (const p of pages) { const r = p.el.getBoundingClientRect(); if (r.top <= mid) cur = p.n; }
+    pgOut.textContent = 'Página ' + cur + ' de ' + pages.length;
+  }
+  (async function () {
+    try {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdfjs/pdf.worker.min.js';
+      pdf = await pdfjsLib.getDocument(PDF_URL).promise;
+      docEl.setAttribute('aria-label', 'Documento ' + docInfo.codigo);
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const pg = await pdf.getPage(n), v = pg.getViewport({ scale: 1 });
+        const el = document.createElement('div');
+        el.className = 'pg'; el.dataset.i = String(n - 1);
+        el.setAttribute('aria-label', 'Página ' + n);
+        docEl.appendChild(el);
+        pages.push({ n: n, el: el, ratio: v.height / v.width, done: false, busy: false });
+      }
+      layout(); track();
+      addEventListener('scroll', track, { passive: true });
+      let t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(layout, 200); });
+    } catch (e) {
+      docEl.innerHTML = '<div class="msg"><b>No se pudo abrir el documento.</b><br>Puedes <a href="' + drive + '" target="_blank" rel="noopener">ver el original en Drive</a>.</div>';
+      pgOut.textContent = '';
+    }
+  })();
+  document.getElementById('zi').onclick = function () { zoom = Math.min(3, +(zoom + .25).toFixed(2)); layout(); };
+  document.getElementById('zo').onclick = function () { zoom = Math.max(.5, +(zoom - .25).toFixed(2)); layout(); };
+}
+</script>
+</body>
+</html>
