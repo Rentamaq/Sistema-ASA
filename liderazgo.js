@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.1.2';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -387,7 +387,7 @@
     d.setAttribute('aria-label', 'HPRC prioritarios del área');
     d.innerHTML = `<h2>HPRC prioritarios · ${esc(S.area)}</h2><div class="dialogo-texto">${parrafos}</div>
       <button type="button" class="btn btn-pri" style="width:100%" autofocus>Entendido</button>`;
-    d.querySelector('button').onclick = () => d.close();
+    d.querySelector('button').onclick = () => { d.close(); siguiente(); }; // «Entendido» pasa a la página siguiente
     d.addEventListener('close', () => d.remove());
     document.body.appendChild(d);
     d.showModal();
