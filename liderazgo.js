@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.2.1';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -269,12 +269,12 @@
           ${bloqueFotos(it.id, e)}`;
       } else if (e.final === 'no_cumple') {
         fin = `<div class="alerta"><b>Condición pendiente.</b> Detén o restringe las actividades expuestas a riesgos no controlados y gestiona la autorización antes del reinicio.</div>
-          <div class="aviso-valiente"><p>Si algo / alguien impide que tu puedas ejercer correctamente el Liderazgo Valiente, selecciona el siguiente botón.</p>
-            <a class="btn btn-pri" href="liderazgo-valiente.html" target="_blank" rel="noopener">Liderazgo Valiente</a></div>
           <label class="check-linea"><input type="checkbox" data-ev="${esc(it.id)}" data-campo="restringido" ${e.restringido ? 'checked' : ''}>
             <span>Detuve o restringí las actividades expuestas a este riesgo.</span></label>
           <div class="campo" style="margin-top:12px"><label>Gestión / autorización pendiente</label>
-          <textarea data-ev="${esc(it.id)}" data-campo="gestion" placeholder="A quién se informó, qué falta para el reinicio…">${esc(e.gestion)}</textarea></div>`;
+          <textarea data-ev="${esc(it.id)}" data-campo="gestion" placeholder="A quién se informó, qué falta para el reinicio…">${esc(e.gestion)}</textarea></div>
+          <div class="aviso-valiente"><p>Si algo / alguien impide que tu puedas ejercer correctamente el Liderazgo Valiente, selecciona el siguiente botón.</p>
+            <a class="btn btn-pri" href="liderazgo-valiente.html" target="_blank" rel="noopener">Liderazgo Valiente</a></div>`;
       }
       cuerpo = `<div class="bloque">
         <div class="campo"><label>Condición inicial: ¿por qué no cumple?</label>
