@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.2';
+  const APP_VERSION = '1.1.3';
   const MODULO = 'ASA Acciones sub estándar';
   const KEY_BORRADOR = 'asaAcciones.borrador.v1';
   const KEY_COLA = 'asaAcciones.colaEnvio.v1';
@@ -213,7 +213,8 @@
         <p><b>Riesgo / consecuencia:</b> ${esc(a.riesgo)}</p>
         ${a.criterio ? `<p><b>Cómo reconocerla:</b> ${esc(a.criterio)}</p>` : ''}
         <p><b>Intervención sugerida:</b> ${esc(a.intervencion)}</p>
-        ${a.control ? `<p class="largo"><b>Medidas de control${a.hprc ? ` (${esc(a.hprc)})` : ''}:</b>\n${esc(a.control)}</p>` : ''}</details>
+        ${a.hprc ? `<p><b>HPRC:</b> ${esc(a.hprc)}</p>` : ''}
+        ${window.ASADET.html(a.area, a.codigo)}</details>
       <span class="etq" style="margin-top:12px">¿Se observó?</span>
       <div class="segmento" style="margin-top:0">${b('si', 'Sí')}${b('no_observada', 'No observada')}${b('no_aplica', 'No aplica')}</div>
       ${cuerpo}
@@ -346,6 +347,7 @@
     $('#progresoBarra').style.width = `${((paso + 1) / PASOS.length) * 100}%`;
     $('#pasoCab').innerHTML = `<div class="paso-num">Paso ${paso + 1} de ${PASOS.length}${S.area && paso > 0 ? ` · ${esc(nombreArea())}` : ''}</div>
       <h1>${esc(p.titulo)}</h1><p>${esc(p.bajada)}</p>`;
+    if (!esOtra() && S.area) window.ASADET.cargar(CAT, S.area); // textos largos del área
     $('#contenido').innerHTML = R[p.clave]();
     $('#navegacion').hidden = false;
     $('#btnAtras').textContent = paso === 0 ? 'Inicio' : 'Atrás';

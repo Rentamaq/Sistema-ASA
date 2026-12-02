@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.1.1';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -313,8 +313,7 @@
         <details class="ref"><summary>Ver riesgo y medidas de control de referencia</summary>
           <p><b>Riesgo / consecuencia:</b> ${esc(it.riesgo)}</p>
           ${it.respuesta ? `<p><b>Si no cumple:</b> ${esc(it.respuesta)}</p>` : ''}
-          ${it.detalle ? `<p class="largo"><b>Condición verificable completa:</b>\n${esc(it.detalle)}</p>` : ''}
-          <p class="largo"><b>Medidas de control:</b>\n${esc(it.control)}</p></details>`;
+          ${window.ASADET.html(it.area, it.id)}</details>`;
     }
 
     return `<div class="peligro ${claseEstado(e)} ${err ? 'con-error' : ''}" data-tarjeta="${esc(it.id)}">
@@ -582,6 +581,7 @@
     $('#progresoBarra').style.width = `${((paso + 1) / PASOS.length) * 100}%`;
     $('#pasoCab').innerHTML = `<div class="paso-num">Paso ${paso + 1} de ${PASOS.length}${S.area && paso > 1 ? ` · ${esc(nombreArea())}` : ''}</div>
       <h1>${esc(p.titulo)}</h1><p>${esc(p.bajada)}</p>`;
+    if (!esOtra() && S.area) window.ASADET.cargar(CAT, S.area); // textos largos del área
     $('#contenido').innerHTML = R[p.clave]();
     $('#navegacion').hidden = false;
     $('#btnAtras').textContent = paso === 0 ? 'Inicio' : 'Atrás';
