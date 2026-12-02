@@ -182,16 +182,18 @@
   }
 
   /* Uso sin internet */
-  .offline-marco { max-width: 560px; margin-top: 24px; display: grid; gap: 12px; color: var(--carbon); }
-  .offline { background: var(--blanco); border: 2px solid var(--naranjo); border-radius: 14px; padding: 18px 20px; font-size: 16px; line-height: 1.5; }
-  .offline > b { font-size: 19px; color: var(--carbon-osc); }
-  .offline.listo { border-color: #2E7D4F; background: #E7F4EC; }
-  .btn-offline { display: block; width: 100%; margin-top: 12px; border: 0; border-radius: 10px; padding: 16px; background: var(--naranjo); color: var(--blanco); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .titulo-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+  .offline { flex: none; max-width: 132px; font-size: 13px; font-weight: 700; line-height: 1.25; text-align: center; color: var(--blanco); }
+  .offline.listo { color: #8FD9A8; }
+  .offline[hidden], .detalle-offline[hidden] { display: none; }
+  .detalle-offline { margin-top: 14px; max-width: 560px; font-size: 15px; line-height: 1.5; color: #E6E6E6; }
+  .pendientes { background: var(--blanco); color: var(--carbon); border-radius: 10px; padding: 14px 16px; }
+  .btn-offline { border: 0; border-radius: 8px; padding: 10px 12px; min-height: 44px; background: var(--naranjo); color: var(--blanco); font: inherit; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; }
   .btn-offline:hover { background: var(--naranjo-osc); }
-  .btn-offline:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
-  .barra-offline { height: 14px; border-radius: 99px; background: var(--linea); overflow: hidden; margin: 12px 0 6px; }
+  .btn-offline:focus-visible { outline: 3px solid var(--blanco); outline-offset: 2px; }
+  .pendientes .btn-offline { margin-top: 10px; }
+  .barra-offline { width: 96px; height: 8px; border-radius: 99px; background: #6B6B6B; overflow: hidden; margin: 6px auto 0; }
   .barra-offline i { display: block; height: 100%; width: 0; background: var(--naranjo); transition: width .2s; }
-  .offline[hidden] { display: none; }
 
   /* Aviso de procesos independientes */
   .aviso {
@@ -288,10 +290,11 @@
     .linea-tiempo li::before { position: absolute; left: 0; top: 0; margin: 0; }
     .linea-tiempo li:not(:last-child)::after { top: 34px; bottom: -18px; left: 16px; right: auto; width: 2px; height: auto; }
   }
+  @media (max-width: 380px) { .offline { max-width: 98px; } .btn-offline { padding: 8px; font-size: 12px; } .barra-offline { width: 84px; } }
   @media (max-width: 520px) {
     .cabecera img { height: 34px; }
     .etiqueta { display: none; }
-    .bajada { font-size: 16px; }
+    .bajada { font-size: 16px; } .titulo-fila h1 { width: min-content; }
   }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -311,13 +314,13 @@
   <section class="portada">
     <div class="portada-int">
       <div class="sobretitulo">Sistema de seguridad · Renta Maq</div>
-      <h1>Liderazgo <span>ASA</span></h1>
+      <div class="titulo-fila">
+        <h1>Liderazgo <span>ASA</span></h1>
+        <div class="offline" id="cajaOffline" hidden></div>
+      </div>
       <p class="bajada">Revisa los peligros antes de iniciar cada operación y declara al cierre lo que observaste en terreno.</p>
-      <div class="offline-marco" aria-label="Uso sin internet">
-    <div class="offline" id="avisoPendientes" hidden></div>
-    <div class="offline" id="cajaOffline" hidden></div>
-  </div>
-
+      <div class="detalle-offline" id="msgOffline" role="status" hidden></div>
+      <div class="detalle-offline pendientes" id="avisoPendientes" hidden></div>
     </div>
   </section>
 
@@ -398,6 +401,6 @@ window.ASACOLA.alCambiar(function (n) {
   };
 });
 </script>
-<script src="offline.js?v=1.0.0"></script>
+<script src="offline.js?v=1.0.1"></script>
 </body>
 </html>

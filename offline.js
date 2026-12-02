@@ -128,29 +128,35 @@
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; if (!trabajando) pintar(); });
   window.addEventListener('appinstalled', () => { instalar = null; if (!trabajando) pintar(); });
 
+  const msg = document.getElementById('msgOffline');
   const boton = (id, t) => `<button type="button" class="btn-offline" id="${id}">${t}</button>`;
+  function mostrar(corto, detalle, clase) {
+    caja.hidden = false;
+    caja.className = `offline ${clase || ''}`;
+    caja.innerHTML = corto;
+    msg.hidden = !detalle;
+    msg.innerHTML = detalle;
+  }
   function ponerIcono() {
     if (instalada) return '';
     if (instalar) return boton('btnIcono', 'Poner el ícono en mi pantalla');
-    if (esIphone) return '<p>Para abrirlo más fácil: toca <b>Compartir</b>, luego <b>Agregar a inicio</b>. Después abre ese ícono <b>una vez con internet</b>: se descargará solo.</p>';
+    if (esIphone) return 'Para abrirlo más fácil: toca <b>Compartir</b>, luego <b>Agregar a inicio</b>. Después abre ese ícono <b>una vez con internet</b>: se descargará solo.';
     return '';
   }
   async function pintar(error) {
     if (!caja) return;
-    caja.hidden = false;
     if (!hayServicio) {
-      caja.innerHTML = '<b>Para usarlo sin internet</b><p>Abre esta página en Chrome (Android) o Safari (iPhone). Aquí no se puede descargar.</p>';
+      mostrar('', 'Para usarlo sin internet, abre esta página en <b>Chrome</b> (Android) o <b>Safari</b> (iPhone).');
+      caja.hidden = true;
       return;
     }
     const e = await estado();
     if (e === 'todo') {
-      caja.className = 'offline listo';
-      caja.innerHTML = `<b>✓ Listo para usar sin internet</b><p>Tus registros se guardan en este teléfono y se envían cuando hay internet. Abre esta página al recuperar la señal.</p>${ponerIcono()}`;
+      mostrar('✓ Listo sin internet', ponerIcono(), 'listo');
     } else {
-      caja.className = 'offline';
-      caja.innerHTML = `<b>${e ? 'Ya puedes llenar registros sin internet' : 'Úsalo sin internet'}</b>
-        <p>${error ? 'No se pudo terminar la descarga. Revisa tu internet y presiona de nuevo.' : e ? 'Falta descargar los documentos de la biblioteca.' : 'Presiona el botón una vez, con internet, y espera hasta ver «Listo».'}</p>
-        ${boton('btnOffline', e ? 'Terminar descarga' : 'Descargar para uso offline')}`;
+      mostrar(boton('btnOffline', e ? 'Terminar descarga' : 'Descargar para uso offline'),
+        error ? `No se pudo terminar la descarga. Revisa tu internet y presiona de nuevo.${e ? ' Los formularios ya funcionan sin internet.' : ''}`
+          : e ? 'Los formularios ya funcionan sin internet. Faltan los documentos de la biblioteca.' : '');
       document.getElementById('btnOffline').onclick = iniciar;
     }
     const b = document.getElementById('btnIcono');
@@ -159,8 +165,7 @@
   async function iniciar() {
     if (trabajando) return;
     trabajando = true;
-    caja.className = 'offline';
-    caja.innerHTML = '<b>Descargando… no cierres esta página</b><div class="barra-offline"><i id="barraOff"></i></div><p id="pctOff" role="status">0 %</p>';
+    mostrar('<span id="pctOff" role="status">0 %</span><div class="barra-offline"><i id="barraOff"></i></div>', 'Descargando… no cierres esta página.');
     let error = null;
     try {
       await descargar((p) => {
