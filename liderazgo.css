@@ -116,6 +116,16 @@ details.ref { margin-top: 8px; font-size: 14px; color: var(--gris); }
 details.ref summary { cursor: pointer; font-weight: 600; color: var(--carbon); padding: 4px 0; }
 details.ref p { margin-top: 6px; }
 details.ref p b { color: var(--carbon-osc); }
+details.ref p.largo { white-space: pre-line; overflow-wrap: anywhere; }
+.dialogo-hprc { margin: auto; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); border: 0; border-top: 6px solid var(--naranjo); border-radius: 14px; padding: 20px; color: var(--carbon); }
+.dialogo-hprc[open] { display: flex; flex-direction: column; gap: 14px; }
+.dialogo-hprc::backdrop { background: rgba(0,0,0,.55); }
+.dialogo-hprc h2 { font-size: 20px; }
+.dialogo-texto { overflow-y: auto; min-height: 0; }
+.dialogo-texto p { margin-bottom: 12px; }
+.dialogo-texto ul { list-style: none; margin-bottom: 12px; display: grid; gap: 8px; }
+.dialogo-texto li { background: var(--naranjo-suave); border-left: 4px solid var(--naranjo); border-radius: 6px; padding: 10px 12px; font-weight: 700; }
+.dialogo-texto li a { color: var(--carbon-osc); }
 
 .segmento { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
 .segmento.dos { grid-template-columns: repeat(2, 1fr); }

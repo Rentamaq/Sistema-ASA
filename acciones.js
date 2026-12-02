@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.1';
+  const APP_VERSION = '1.1.2';
   const MODULO = 'ASA Acciones sub estándar';
   const KEY_BORRADOR = 'asaAcciones.borrador.v1';
   const KEY_COLA = 'asaAcciones.colaEnvio.v1';
@@ -211,7 +211,9 @@
       <details class="ref"><summary>Ver riesgo e intervención sugerida</summary>
         <p><b>Peligro asociado:</b> ${esc(a.peligro)}</p>
         <p><b>Riesgo / consecuencia:</b> ${esc(a.riesgo)}</p>
-        <p><b>Intervención sugerida:</b> ${esc(a.intervencion)}</p></details>
+        ${a.criterio ? `<p><b>Cómo reconocerla:</b> ${esc(a.criterio)}</p>` : ''}
+        <p><b>Intervención sugerida:</b> ${esc(a.intervencion)}</p>
+        ${a.control ? `<p class="largo"><b>Medidas de control${a.hprc ? ` (${esc(a.hprc)})` : ''}:</b>\n${esc(a.control)}</p>` : ''}</details>
       <span class="etq" style="margin-top:12px">¿Se observó?</span>
       <div class="segmento" style="margin-top:0">${b('si', 'Sí')}${b('no_observada', 'No observada')}${b('no_aplica', 'No aplica')}</div>
       ${cuerpo}

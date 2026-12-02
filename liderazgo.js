@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.0.9';
+  const APP_VERSION = '1.1.0';
   const MAX_FOTOS = 3;          // fotos de verificación por peligro
   const FOTO_LADO = 1280;       // px del lado mayor tras comprimir
   const FOTO_CALIDAD = 0.7;
@@ -99,6 +99,7 @@
     return {
       id: nuevoId(),
       modulo: 'ASA Liderazgo',
+      catalogo: CAT.generado,
       version_app: APP_VERSION,
       lider: localStorage.getItem(KEY_LIDER) || '',
       fecha: hoyLocal(),
@@ -306,12 +307,14 @@
         <div class="campo"><label>Control de referencia <span class="ayuda">(opcional)</span></label>
           <textarea data-terreno="${esc(it.id)}" data-campo="control">${esc(it.control)}</textarea></div>`;
     } else {
-      cab = `<div class="peligro-cab"><span class="chip id">${esc(it.id)}</span><span class="chip ${nivelClase(it.nivel)}">Riesgo ${esc(it.nivel)}</span>${it.seccion ? `<span class="chip">${esc(it.seccion)}</span>` : ''}</div>
+      cab = `<div class="peligro-cab"><span class="chip id">${esc(it.id)}</span><span class="chip ${nivelClase(it.nivel)}">Riesgo ${esc(it.nivel)}</span>${it.seccion ? `<span class="chip">${esc(it.seccion)}</span>` : ''}${it.hprc ? `<span class="chip">${esc(it.hprc)}</span>` : ''}</div>
         <h3>${esc(it.peligro)}</h3>
         <div class="condicion"><b>Condición verificable</b>${esc(it.condicion)}</div>
         <details class="ref"><summary>Ver riesgo y medidas de control de referencia</summary>
           <p><b>Riesgo / consecuencia:</b> ${esc(it.riesgo)}</p>
-          <p><b>Medidas de control:</b> ${esc(it.control)}</p></details>`;
+          ${it.respuesta ? `<p><b>Si no cumple:</b> ${esc(it.respuesta)}</p>` : ''}
+          ${it.detalle ? `<p class="largo"><b>Condición verificable completa:</b>\n${esc(it.detalle)}</p>` : ''}
+          <p class="largo"><b>Medidas de control:</b>\n${esc(it.control)}</p></details>`;
     }
 
     return `<div class="peligro ${claseEstado(e)} ${err ? 'con-error' : ''}" data-tarjeta="${esc(it.id)}">
@@ -358,11 +361,39 @@
     }).join('');
     return `<div class="tarjeta"><div class="areas">${ops}
         <button type="button" class="opcion-area" data-area="Otra" aria-pressed="${esOtra()}">Otra<small>Escribir el nombre</small></button></div>
+      ${mensajeHprc() ? '<button type="button" class="btn btn-sec" style="width:100%;margin-top:14px" id="btnHprc">Ver HPRC prioritarios del área</button>' : ''}
       ${esOtra() ? `<div class="campo" style="margin-top:14px"><label for="fOtra">Nombre del área</label>
         <input type="text" id="fOtra" data-k="area_otra" value="${esc(S.area_otra)}" placeholder="Nombre del área"></div>
         <div class="nota" style="margin:12px 0 0"><b>Área no homologada.</b> No tiene catálogo de peligros aprobado. Deberás identificar en terreno los peligros de la operación. No se copian peligros de otras áreas.</div>` : ''}
     </div>`;
   };
+
+  // ---------- mensaje de HPRC prioritarios del área ----------
+  function mensajeHprc() { return (CAT.mensajes_hprc || {})[S.area] || ''; }
+  function mostrarHprc() {
+    const texto = mensajeHprc();
+    if (!texto) return;
+    const parrafos = texto.split(/\n\n+/).map((p) => {
+      const lineas = p.split('\n');
+      if (!/^HPRC-\d+/.test(lineas[0])) return `<p>${lineas.map(esc).join('<br>')}</p>`;
+      return `<ul>${lineas.map((l) => {
+        const m = l.match(/^HPRC-(\d+)/);
+        // La biblioteca tiene los PDF HPRC-01 a HPRC-17.
+        return m && Number(m[1]) <= 17
+          ? `<li><a href="biblioteca/visor.html?doc=${esc(m[0])}" target="_blank" rel="noopener">${esc(l)}</a></li>` : `<li>${esc(l)}</li>`;
+      }).join('')}</ul>`;
+    }).join('');
+    const d = document.createElement('dialog');
+    d.className = 'dialogo-hprc';
+    d.setAttribute('aria-label', 'HPRC prioritarios del área');
+    d.innerHTML = `<h2>HPRC prioritarios · ${esc(S.area)}</h2><div class="dialogo-texto">${parrafos}</div>
+      <button type="button" class="btn btn-pri" style="width:100%" autofocus>Entendido</button>`;
+    d.querySelector('button').onclick = () => d.close();
+    d.addEventListener('close', () => d.remove());
+    document.body.appendChild(d);
+    d.showModal();
+    d.querySelector('.dialogo-texto').scrollTop = 0;
+  }
 
   function listaMulti(lista, obj, tipo) {
     return lista.map((nombre, i) => {
@@ -636,7 +667,9 @@
       guardarBorrador(); repintarTarjeta(id); if (mostrarErrores) actualizarError();
       return;
     }
+    if (b.id === 'btnHprc') { mostrarHprc(); return; }
     if (b.dataset.area) {
+      const cambia = S.area !== b.dataset.area;
       if (S.area && S.area !== b.dataset.area && Object.keys(S.evaluaciones).length) {
         if (!window.confirm('Cambiar de área descarta las evaluaciones ya hechas para el área anterior. ¿Continuar?')) return;
         S.evaluaciones = {}; S.lectura = {}; S.declaracion = null; S.peligros_terreno = []; S.complementarios_otros = [];
@@ -644,6 +677,7 @@
       S.area = b.dataset.area;
       guardarBorrador(); pintarConservandoScroll();
       if (esOtra()) { const f = $('#fOtra'); if (f) f.focus(); }
+      else if (cambia) mostrarHprc();
       return;
     }
     if (b.dataset.set) {
@@ -718,7 +752,7 @@
     const agregar = (tipo, items) => items.forEach((it) => {
       const e = S.evaluaciones[it.id] || {};
       filas_evaluacion.push({
-        tipo, id: it.id, peligro: it.peligro, nivel: it.nivel || '', condicion: it.condicion || '', control_referencia: it.control || '',
+        tipo, id: it.id, peligro: it.peligro, nivel: it.nivel || '', condicion: it.condicion || '', control_referencia: it.terreno ? (it.control || '') : (it.hprc || ''),
         inicial: e.inicial || '', motivo: e.motivo || '', medida: e.medida || '', final: e.final || '',
         evidencia: e.evidencia || '', restringido: !!e.restringido, gestion: e.gestion || '', justificacion: e.justificacion || '',
         // Las fotos solo cuentan si la condición final quedó «Cumple» (corregida y verificada).
@@ -874,7 +908,17 @@
         <button type="button" class="btn btn-pri" id="btnContinuar">Continuar este registro</button>
         <button type="button" class="btn btn-sec" id="btnDescartar">Empezar uno nuevo (descarta el borrador)</button>
       </div></div>`;
-    $('#btnContinuar').onclick = () => { S = b; paso = b.paso || 0; pintar(true); };
+    $('#btnContinuar').onclick = () => {
+      S = b; paso = b.paso || 0;
+      // Si las matrices cambiaron, lo leído y declarado correspondía a otros textos.
+      if (S.catalogo !== CAT.generado) {
+        S.catalogo = CAT.generado; S.lectura = {}; S.declaracion = null;
+        if (S.area) paso = Math.min(paso, PASOS.findIndex((p) => p.clave === 'criticos'));
+        guardarBorrador();
+        window.alert('Las matrices del área se actualizaron desde que abriste este registro. Revisa de nuevo las condiciones: hay textos cambiados y peligros nuevos por evaluar.');
+      }
+      pintar(true);
+    };
     $('#btnDescartar').onclick = () => {
       if (!window.confirm('Se descartará el borrador sin guardar. ¿Continuar?')) return;
       localStorage.removeItem(KEY_BORRADOR);
