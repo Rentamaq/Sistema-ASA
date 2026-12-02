@@ -181,6 +181,18 @@
     border-radius: 999px;
   }
 
+  /* Uso sin internet */
+  .offline-marco { max-width: 560px; margin-top: 24px; display: grid; gap: 12px; color: var(--carbon); }
+  .offline { background: var(--blanco); border: 2px solid var(--naranjo); border-radius: 14px; padding: 18px 20px; font-size: 16px; line-height: 1.5; }
+  .offline > b { font-size: 19px; color: var(--carbon-osc); }
+  .offline.listo { border-color: #2E7D4F; background: #E7F4EC; }
+  .btn-offline { display: block; width: 100%; margin-top: 12px; border: 0; border-radius: 10px; padding: 16px; background: var(--naranjo); color: var(--blanco); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .btn-offline:hover { background: var(--naranjo-osc); }
+  .btn-offline:focus-visible { outline: 3px solid var(--carbon); outline-offset: 2px; }
+  .barra-offline { height: 14px; border-radius: 99px; background: var(--linea); overflow: hidden; margin: 12px 0 6px; }
+  .barra-offline i { display: block; height: 100%; width: 0; background: var(--naranjo); transition: width .2s; }
+  .offline[hidden] { display: none; }
+
   /* Aviso de procesos independientes */
   .aviso {
     max-width: 1080px;
@@ -282,6 +294,9 @@
     .bajada { font-size: 16px; }
   }
 </style>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="theme-color" content="#E88305">
 </head>
 <body>
 
@@ -298,6 +313,11 @@
       <div class="sobretitulo">Sistema de seguridad · Renta Maq</div>
       <h1>Liderazgo <span>ASA</span></h1>
       <p class="bajada">Revisa los peligros antes de iniciar cada operación y declara al cierre lo que observaste en terreno.</p>
+      <div class="offline-marco" aria-label="Uso sin internet">
+    <div class="offline" id="avisoPendientes" hidden></div>
+    <div class="offline" id="cajaOffline" hidden></div>
+  </div>
+
     </div>
   </section>
 
@@ -363,5 +383,21 @@
   </div>
 </footer>
 
+<script src="config.js?v=1.1.0"></script>
+<script src="cola.js?v=1.0.0"></script>
+<script>
+window.ASACOLA.alCambiar(function (n) {
+  var c = document.getElementById('avisoPendientes');
+  c.hidden = !n;
+  if (!n) return;
+  c.innerHTML = '<b>Tienes ' + n + (n === 1 ? ' registro' : ' registros') + ' por enviar</b><p>Se envían solos al tener internet con esta página abierta.</p><button type="button" class="btn-offline" id="btnEnviar">Enviar ahora</button>';
+  document.getElementById('btnEnviar').onclick = async function () {
+    this.disabled = true; this.textContent = 'Enviando…';
+    var q = await window.ASACOLA.reintentar();
+    if (q) window.alert('Todavía no se pudo enviar. Tus registros siguen guardados en este teléfono.');
+  };
+});
+</script>
+<script src="offline.js?v=1.0.0"></script>
 </body>
 </html>

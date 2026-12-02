@@ -6,10 +6,9 @@
 (function () {
   'use strict';
 
-  const APP_VERSION = '1.1.3';
+  const APP_VERSION = '1.2.0';
   const MODULO = 'ASA Acciones sub estándar';
   const KEY_BORRADOR = 'asaAcciones.borrador.v1';
-  const KEY_COLA = 'asaAcciones.colaEnvio.v1';
   const KEY_LIDER = 'asaLiderazgo.ultimoLider';
   const KEY_HISTORIAL_LIDERAZGO = 'asaLiderazgo.historial.v1';
   // A17–A19 están reservados en la matriz para nuevas acciones detectadas en terreno.
@@ -81,8 +80,6 @@
 
   function guardarBorrador() { if (S && !S.hora_cierre) { S.paso = paso; localStorage.setItem(KEY_BORRADOR, JSON.stringify(S)); } }
   function leerJSON(k, def) { try { return JSON.parse(localStorage.getItem(k) || 'null') || def; } catch (e) { return def; } }
-  const leerCola = () => leerJSON(KEY_COLA, []);
-  const escribirCola = (c) => localStorage.setItem(KEY_COLA, JSON.stringify(c));
   const historialLiderazgo = () => leerJSON(KEY_HISTORIAL_LIDERAZGO, []);
 
   const esOtra = () => S.area === 'Otra';
@@ -543,15 +540,6 @@
     };
   }
 
-  async function enviar(reg) {
-    const url = (window.ASA_CONFIG || {}).APPS_SCRIPT_URL;
-    if (!url) throw new Error('sin-configurar');
-    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(reg) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error || 'Error al guardar');
-    return j;
-  }
-
   async function cerrar() {
     const btn = $('#btnSiguiente');
     btn.disabled = true; btn.textContent = 'Guardando…';
@@ -561,8 +549,12 @@
       : c.eventos ? `Cerrado — ${c.eventos} hallazgo(s) con control verificado` : 'Cerrado — sin acciones observadas';
     const reg = construirEnvio();
     let enviado = false, motivo = '';
-    try { await enviar(reg); enviado = true; } catch (e) { motivo = e.message; }
-    if (!enviado) { const q = leerCola(); q.push(reg); escribirCola(q); }
+    try { ({ enviado, motivo } = await window.ASACOLA.guardarYEnviar(reg, () => localStorage.removeItem(KEY_BORRADOR))); } catch (e) {
+      S.hora_cierre = null; S.estado_cierre = null; guardarBorrador();
+      btn.disabled = false; btn.textContent = 'Guardar y cerrar';
+      window.alert('No queda espacio en este teléfono para guardar el registro. Libera espacio y vuelve a presionar el botón.');
+      return;
+    }
     localStorage.removeItem(KEY_BORRADOR);
     pantallaFinal(reg, enviado, motivo);
   }
@@ -588,7 +580,7 @@
       <p style="color:var(--gris)">${esc(reg.estado_cierre)} · cierre ${esc(hora(reg.hora_cierre))}</p>
       ${enviado ? '' : `<div class="nota" style="margin-top:14px;text-align:left">${sinUrl
         ? 'El envío a la planilla aún no está configurado. El registro quedó guardado en este equipo y se enviará cuando se configure.'
-        : 'No se pudo enviar a la planilla (sin conexión o error). El registro quedó guardado en este equipo y se reintentará al volver a abrir el módulo.'}</div>`}
+        : 'El registro quedó guardado en este teléfono y se enviará solo al recuperar internet. Si cierras la página, ábrela de nuevo cuando tengas señal.'}</div>`}
       <div class="acciones-final">
         <a class="btn btn-pri" href="index.html">Volver al inicio</a>
         <button type="button" class="btn btn-sec btn-peq" id="btnDescargar">Descargar copia del registro</button>
@@ -599,21 +591,14 @@
   }
 
   function actualizarAvisoCola() {
-    const c = leerCola();
-    const box = $('#avisoCola');
-    if (!c.length) { box.hidden = true; return; }
-    box.hidden = false;
-    box.innerHTML = `${c.length} registro(s) guardado(s) en este equipo, pendiente(s) de envío a la planilla. <button type="button" class="btn btn-sec btn-peq" id="btnReintentar">Reintentar</button>`;
-    $('#btnReintentar').onclick = () => reintentarCola(true);
-  }
-  async function reintentarCola(avisar) {
-    const c = leerCola();
-    if (!c.length) return;
-    const quedan = [];
-    for (const reg of c) { try { await enviar(reg); } catch (e) { quedan.push(reg); } }
-    escribirCola(quedan);
-    actualizarAvisoCola();
-    if (avisar && quedan.length) window.alert(`No se pudieron enviar ${quedan.length} registro(s). Revisa la conexión.`);
+    const n = window.ASACOLA.total, box = $('#avisoCola');
+    box.hidden = !n;
+    if (!n) return;
+    box.innerHTML = `Tienes ${n} registro(s) por enviar. Se enviarán solos con internet. <button type="button" class="btn btn-sec btn-peq" id="btnReintentar">Enviar ahora</button>`;
+    $('#btnReintentar').onclick = async () => {
+      const quedan = await window.ASACOLA.reintentar();
+      if (quedan) window.alert(`Aún faltan ${quedan} registro(s) por enviar. Siguen guardados en este teléfono. Revisa tu internet.`);
+    };
   }
 
   // ---------- inicio ----------
@@ -657,8 +642,7 @@
       return;
     }
 
-    actualizarAvisoCola();
-    reintentarCola(false);
+    window.ASACOLA.alCambiar(actualizarAvisoCola);
 
     const borrador = leerJSON(KEY_BORRADOR, null);
     // Solo se ofrece continuar si el borrador tiene avance real (no al solo abrir y salir).
