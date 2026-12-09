@@ -1,0 +1,14 @@
+{
+  "name": "Liderazgo ASA Concentradora · Renta Maq",
+  "short_name": "ASA Concentradora",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F5F4",
+  "theme_color": "#E88305",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
